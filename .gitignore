@@ -1,1 +1,2 @@
-/zephyr/blobs/
+/zephyr/blobs/*
+!/zephyr/blobs/license.txt

@@ -4,8 +4,8 @@
   <img src="doc/images/zrouter-logo.svg" alt="zrouter logo" width="160">
 </p>
 
-Router firmware on Zephyr. For now an out-of-tree module with the MediaTek
-MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 board (`wa850re_v6`).
+MediaTek MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 (`wa850re_v6`) board
+support package.
 
 ## Layout
 
@@ -33,9 +33,14 @@ A networking application also needs `CONFIG_ETH_DRIVER=y`, and
 
 Loading the image on the board is described in the board documentation.
 
-`CONFIG_WIFI=y` needs the radio firmware `mt7628_e1.bin` and `mt7628_e2.bin`
-in `zephyr/blobs/wifi`. They are not part of this repository; the OpenWrt
-mt76 repository carries them in its `firmware` directory.
+`CONFIG_WIFI=y` needs the radio firmware, which is not part of this
+repository. Fetch it into `zephyr/blobs/wifi` with:
+
+```
+ZEPHYR_EXTRA_MODULES=<path to zrouter> west blobs fetch zrouter
+```
+
+Its license is in `zephyr/blobs/license.txt`.
 
 ## Exception vector and caches
 
