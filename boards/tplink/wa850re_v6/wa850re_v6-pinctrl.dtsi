@@ -1,0 +1,21 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>
+
+&pinctrl {
+	uart0_default: uart0_default {
+		group1 {
+			pinmux = <MT7628_UART0_UART>;
+		};
+	};
+
+	ethernet_default: ethernet_default {
+		group1 {
+			pinmux = <MT7628_EPHY_P0_ENABLE>, <MT7628_EPHY_P1_P4_ANALOG>;
+		};
+	};
+};

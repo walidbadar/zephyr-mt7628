@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+
+#include <mediatek/mt7628.dtsi>
+#include "wa850re_v6-pinctrl.dtsi"
+
+/ {
+	compatible = "tplink,wa850re-v6", "mediatek,mt7628";
+	model = "TP-Link TL-WA850RE v6";
+
+	chosen {
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+		zephyr,sram = &dram0;
+	};
+
+	dram0: memory@80100000 {
+		reg = <0x80100000 DT_SIZE_M(31)>;
+		device_type = "memory";
+	};
+};
+
+&cpu0 {
+	clock-frequency = <DT_FREQ_M(575)>;
+};
+
+&uart0 {
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+	current-speed = <57600>;
+	status = "okay";
+};
+
+&ethernet {
+	pinctrl-0 = <&ethernet_default>;
+	pinctrl-names = "default";
+	phy-handle = <&ephy4>;
+	zephyr,random-mac-address;
+	status = "okay";
+};
+
+&mdio {
+	status = "okay";
+};
+
+&ephy4 {
+	status = "okay";
+};
