@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+config CACHE_MIPS
+	bool "MIPS32 cache driver"
+	default y
+	depends on EXTERNAL_CACHE && SOC_MT7628
+	select CACHE_HAS_DRIVER
+	select DCACHE_LINE_SIZE_DETECT_SUPPORT
+	select ICACHE_LINE_SIZE_DETECT_SUPPORT
+	help
+	  Enable the cache driver for MIPS32 cores with the CACHE instruction.

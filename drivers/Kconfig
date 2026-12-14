@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Device Drivers"
+
+rsource "cache/Kconfig"
+rsource "ethernet/Kconfig"
+rsource "pinctrl/Kconfig"
+
+endmenu

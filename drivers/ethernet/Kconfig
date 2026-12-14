@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if ETH_DRIVER
+
+rsource "Kconfig.mt7628"
+
+endif # ETH_DRIVER
+
+if MDIO
+
+rsource "mdio/Kconfig"
+
+endif # MDIO
+
+if ETH_PHY_DRIVER
+
+rsource "phy/Kconfig"
+
+endif # ETH_PHY_DRIVER

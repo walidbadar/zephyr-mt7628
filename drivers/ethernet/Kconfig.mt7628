@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+config ETH_MT7628
+	bool "MediaTek MT7628 Ethernet driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_ETH_ENABLED
+	depends on NET_BUF_FIXED_DATA_SIZE
+	select CACHE_MANAGEMENT
+	help
+	  Enable the driver for the frame engine and the embedded switch of
+	  the MediaTek MT7628. The interface is the CPU port of the switch.
+
+if ETH_MT7628
+
+# The PDMA reads and writes the network buffers in place, so they must not
+# share cache lines, and a receive buffer must hold the longest frame the
+# switch forwards.
+configdefault NET_BUF_ALIGNMENT
+	default DCACHE_LINE_SIZE
+
+configdefault NET_BUF_DATA_SIZE
+	default 1536
+
+# The receive ring keeps CONFIG_ETH_MT7628_RX_RING_SIZE buffers for itself.
+configdefault NET_BUF_RX_COUNT
+	default 32
+
+config ETH_MT7628_RX_RING_SIZE
+	int "Number of receive descriptors"
+	default 16
+	range 2 4095
+	help
+	  Number of receive descriptors. Each one holds a buffer from the
+	  receive data pool, so CONFIG_NET_BUF_RX_COUNT must be larger than
+	  this.
+
+config ETH_MT7628_TX_RING_SIZE
+	int "Number of transmit descriptors"
+	default 8
+	range 2 4095
+	help
+	  Number of transmit descriptors. Each one carries one fragment of a
+	  frame, and one descriptor always stays free, so a frame with more
+	  fragments than this minus one cannot be sent.
+
+config ETH_MT7628_RX_THREAD_STACK_SIZE
+	int "Receive thread stack size"
+	default 2048
+	help
+	  Size of the stack of the thread that hands received frames to the
+	  network stack.
+
+config ETH_MT7628_RX_THREAD_PRIORITY
+	int "Receive thread priority"
+	default 2
+	help
+	  Cooperative priority of the thread that hands received frames to the
+	  network stack.
+
+endif # ETH_MT7628

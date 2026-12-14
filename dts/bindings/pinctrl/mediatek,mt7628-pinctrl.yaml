@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 pin controller.
+
+  The MT7628 multiplexes its pins in groups. Each group is a field of the
+  GPIO1_MODE or GPIO2_MODE register of the system controller that selects
+  the function of every pin of the group at once; there is no per-pin
+  configuration.
+
+  The Ethernet PHY pads are switched between their analog Ethernet
+  function and digital functions in the AGPIO_CFG register. The SD, UART2,
+  PWM0, PWM1 and SPIS groups share their pads with Ethernet ports P1 to
+  P4: selecting any function on one of these groups switches all of those
+  pads to digital mode, which disables Ethernet ports P1 to P4. The
+  MT7628_EPHY_* entries switch the pads of port 0 and of ports 1 to 4
+  explicitly, for example to give them back to Ethernet.
+
+  A pin configuration state is a child node of the pin controller. Its
+  child nodes hold a 'pinmux' array of MT7628_<GROUP>_<FUNCTION> entries
+  from <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>:
+
+    #include <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>
+
+    &pinctrl {
+      uart1_default: uart1_default {
+        group1 {
+          pinmux = <MT7628_UART1_UART>;
+        };
+      };
+    };
+
+compatible: "mediatek,mt7628-pinctrl"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+    description: |
+      The GPIO1_MODE and GPIO2_MODE register pair, followed by the
+      AGPIO_CFG register.
+
+  reg-names:
+    required: true
+    description: |
+      "mode" for the GPIO1_MODE and GPIO2_MODE pair and "agpio" for the
+      AGPIO_CFG register.
+
+child-binding:
+  description: MT7628 pin configuration state.
+
+  child-binding:
+    description: MT7628 pin groups sharing a configuration.
+
+    properties:
+      pinmux:
+        type: array
+        required: true
+        description: |
+          Groups and the function selected on each, encoded with the
+          MT7628_<GROUP>_<FUNCTION> macros.

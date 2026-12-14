@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+config MDIO_MT7628
+	bool "MediaTek MT7628 MDIO driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_MDIO_ENABLED
+	help
+	  Enable the MDIO bus of the MediaTek MT7628 Ethernet switch, which
+	  reaches the five embedded 10/100 PHYs.

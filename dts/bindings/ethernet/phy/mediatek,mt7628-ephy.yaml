@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 embedded 10/100 Ethernet PHY.
+
+  The switch of the MT7628 embeds five PHYs, one per Ethernet port, at
+  MDIO addresses 0 to 4. The driver applies the analog settings of the PHYs
+  and then uses the standard MII registers.
+
+compatible: "mediatek,mt7628-ephy"
+
+include: ethernet-phy-common.yaml
+
+on-bus: mdio
+
+properties:
+  reg:
+    required: true
+    description: MDIO address of the PHY, equal to its port number.
+
+  default-speeds:
+    default: ["10BASE Half-Duplex", "10BASE Full-Duplex", "100BASE Half-Duplex",
+              "100BASE Full-Duplex"]

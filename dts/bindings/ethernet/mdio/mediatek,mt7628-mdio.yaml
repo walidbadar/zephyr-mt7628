@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 MDIO bus.
+
+  The bus is driven by the PHY control registers of the Ethernet switch
+  and reaches the five embedded 10/100 PHYs at addresses 0 to 4.
+
+compatible: "mediatek,mt7628-mdio"
+
+include: mdio-controller.yaml
+
+properties:
+  reg:
+    required: true

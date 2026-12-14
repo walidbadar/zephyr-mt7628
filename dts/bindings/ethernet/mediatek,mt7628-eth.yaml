@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 Ethernet controller.
+
+  The frame engine moves frames between memory and the CPU port of the
+  embedded switch, which forwards them to the five 10/100 ports. The node
+  covers the frame engine, the switch and the reset control register of
+  the system controller, and holds the MDIO bus of the switch as a child
+  node.
+
+  The interface is the CPU port of the switch, whose link is internal. If
+  phy-handle names one of the embedded PHYs, the carrier of the interface
+  follows the link of that port; otherwise the interface is up as soon as
+  it is started.
+
+compatible: "mediatek,mt7628-eth"
+
+include: [ethernet-controller.yaml, pinctrl-device.yaml]
+
+properties:
+  reg:
+    required: true
+    description: |
+      The frame engine, the switch and the reset control register of the
+      system controller.
+
+  reg-names:
+    required: true
+    description: |
+      "fe" for the frame engine, "esw" for the switch and "rstctl" for the
+      reset control register.
+
+  interrupts:
+    required: true
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 1

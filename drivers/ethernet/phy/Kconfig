@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+config PHY_MEDIATEK_MT7628
+	bool "MediaTek MT7628 embedded Ethernet PHY driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_EPHY_ENABLED
+	select MDIO
+	help
+	  Enable the driver for the five 10/100 PHYs embedded in the MediaTek
+	  MT7628 Ethernet switch.
