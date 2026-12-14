@@ -7,6 +7,7 @@
 /dts-v1/;
 
 #include <mediatek/mt7628.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
 #include "wa850re_v6-pinctrl.dtsi"
 
 / {
@@ -14,9 +15,54 @@
 	model = "TP-Link TL-WA850RE v6";
 
 	chosen {
+		zephyr,code-partition = &slot0_partition;
 		zephyr,console = &uart0;
+		zephyr,flash = &flash0;
 		zephyr,shell-uart = &uart0;
 		zephyr,sram = &dram0;
+	};
+
+	aliases {
+		led0 = &led0;
+		led1 = &led1;
+		led2 = &led2;
+		led3 = &led3;
+		led4 = &led4;
+		led5 = &led5;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led0: led_0 {
+			gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;
+			label = "LED 0";
+		};
+
+		led1: led_1 {
+			gpios = <&gpio1 8 GPIO_ACTIVE_LOW>;
+			label = "LED 1";
+		};
+
+		led2: led_2 {
+			gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;
+			label = "LED 2";
+		};
+
+		led3: led_3 {
+			gpios = <&gpio1 10 GPIO_ACTIVE_LOW>;
+			label = "LED 3";
+		};
+
+		led4: led_4 {
+			gpios = <&gpio1 11 GPIO_ACTIVE_LOW>;
+			label = "LED 4";
+		};
+
+		led5: led_5 {
+			gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+			label = "LED 5";
+		};
 	};
 
 	dram0: memory@80100000 {
@@ -27,6 +73,70 @@
 
 &cpu0 {
 	clock-frequency = <DT_FREQ_M(575)>;
+};
+
+&bus_clk {
+	clock-frequency = <191666666>;
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&spi0 {
+	pinctrl-0 = <&spi0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(10)>;
+		jedec-id = [c8 40 16];
+		size = <DT_SIZE_M(32)>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			uboot_partition: partition@0 {
+				label = "u-boot";
+				reg = <0x00000000 DT_SIZE_K(128)>;
+				read-only;
+			};
+
+			boot_partition: partition@20000 {
+				label = "mcuboot";
+				reg = <0x00020000 DT_SIZE_K(128)>;
+			};
+
+			slot0_partition: partition@40000 {
+				label = "image-0";
+				reg = <0x00040000 DT_SIZE_K(1792)>;
+			};
+
+			slot1_partition: partition@200000 {
+				label = "image-1";
+				reg = <0x00200000 DT_SIZE_K(1792)>;
+			};
+
+			storage_partition: partition@3c0000 {
+				label = "storage";
+				reg = <0x003c0000 DT_SIZE_K(192)>;
+			};
+
+			radio_partition: partition@3f0000 {
+				label = "radio";
+				reg = <0x003f0000 DT_SIZE_K(64)>;
+				read-only;
+			};
+		};
+	};
 };
 
 &uart0 {

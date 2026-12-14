@@ -7,6 +7,12 @@
 #include <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>
 
 &pinctrl {
+	spi0_default: spi0_default {
+		group1 {
+			pinmux = <MT7628_SPI_SPI>;
+		};
+	};
+
 	uart0_default: uart0_default {
 		group1 {
 			pinmux = <MT7628_UART0_UART>;

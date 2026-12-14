@@ -9,5 +9,7 @@ toolchain:
   - zephyr
 ram: 31744
 supported:
+  - gpio
   - netif:eth
+  - spi
 vendor: tplink
