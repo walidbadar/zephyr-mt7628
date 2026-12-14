@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if WIFI
+
+config WIFI_MT7628
+	bool "MediaTek MT7628 Wi-Fi driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_WMAC_ENABLED
+	depends on FLASH
+	help
+	  Enable the driver for the 2.4 GHz radio of MediaTek MT7628. The
+	  radio firmware is read from zephyr/blobs/wifi in this module.
+
+endif # WIFI

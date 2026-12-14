@@ -18,6 +18,8 @@ MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 board (`wa850re_v6`).
 - `drivers/spi`: SPI controller
 - `drivers/ethernet`: frame engine Ethernet driver, with the MDIO bus in
   `mdio` and the embedded PHYs in `phy`
+- `drivers/wifi`: Wi-Fi radio bring-up (firmware and calibration data only,
+  no network interface yet)
 
 ## Build
 
@@ -30,6 +32,10 @@ A networking application also needs `CONFIG_ETH_DRIVER=y`, and
 `CONFIG_ETH_PHY_DRIVER=y` for the embedded PHYs.
 
 Loading the image on the board is described in the board documentation.
+
+`CONFIG_WIFI=y` needs the radio firmware `mt7628_e1.bin` and `mt7628_e2.bin`
+in `zephyr/blobs/wifi`. They are not part of this repository; the OpenWrt
+mt76 repository carries them in its `firmware` directory.
 
 ## Exception vector and caches
 

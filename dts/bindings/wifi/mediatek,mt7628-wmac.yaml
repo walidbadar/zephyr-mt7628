@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 2.4 GHz Wi-Fi MAC and radio.
+
+  The radio needs the calibration data written at the factory. It is 1024
+  bytes long, starts with the chip ID 0x7628 and also holds the MAC address.
+
+compatible: "mediatek,mt7628-wmac"
+
+include: base.yaml
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  calibration-partition:
+    type: phandle
+    required: true
+    description: Flash partition that starts with the calibration data.

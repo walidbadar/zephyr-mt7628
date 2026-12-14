@@ -8,5 +8,6 @@ rsource "ethernet/Kconfig"
 rsource "gpio/Kconfig"
 rsource "pinctrl/Kconfig"
 rsource "spi/Kconfig"
+rsource "wifi/Kconfig"
 
 endmenu

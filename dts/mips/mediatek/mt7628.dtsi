@@ -164,5 +164,12 @@
 				};
 			};
 		};
+
+		wmac: wmac@b0300000 {
+			compatible = "mediatek,mt7628-wmac";
+			reg = <0xb0300000 0x100000>;
+			interrupts = <6>;
+			status = "disabled";
+		};
 	};
 };
