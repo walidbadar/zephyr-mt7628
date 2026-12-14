@@ -6,7 +6,7 @@ zephyr_library_property(ALLOW_EMPTY TRUE)
 zephyr_library_sources_ifdef(CONFIG_WIFI_MT7628 wifi_mt7628.c)
 
 if(CONFIG_WIFI_MT7628)
-  set(fw_dir ${ZEPHYR_ZROUTER_MODULE_DIR}/zephyr/blobs/wifi)
+  set(fw_dir ${ZEPHYR_ZEPHYR_MT7628_MODULE_DIR}/zephyr/blobs/wifi)
   set(gen_dir ${ZEPHYR_BINARY_DIR}/include/generated)
 
   foreach(rev e1 e2)

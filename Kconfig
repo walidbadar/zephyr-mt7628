@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
 # SPDX-License-Identifier: Apache-2.0
 
-menu "zrouter"
+menu "zephyr-mt7628"
 
 rsource "drivers/Kconfig"
 

@@ -1,7 +1,7 @@
-# zrouter
+# zephyr-mt7628
 
 <p align="center">
-  <img src="doc/images/zrouter-logo.svg" alt="zrouter logo" width="160">
+  <img src="doc/images/logo.svg" alt="zephyr-mt7628 logo" width="160">
 </p>
 
 MediaTek MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 (`wa850re_v6`) board
@@ -26,7 +26,7 @@ support package.
 From a west workspace with upstream Zephyr:
 
     west build -b wa850re_v6 zephyr/samples/hello_world -- \
-        -DZEPHYR_EXTRA_MODULES=/path/to/zrouter
+        -DZEPHYR_EXTRA_MODULES=/path/to/zephyr-mt7628
 
 A networking application also needs `CONFIG_ETH_DRIVER=y`, and
 `CONFIG_ETH_PHY_DRIVER=y` for the embedded PHYs.
@@ -37,7 +37,7 @@ Loading the image on the board is described in the board documentation.
 repository. Fetch it into `zephyr/blobs/wifi` with:
 
 ```
-ZEPHYR_EXTRA_MODULES=<path to zrouter> west blobs fetch zrouter
+ZEPHYR_EXTRA_MODULES=<path to zephyr-mt7628> west blobs fetch zephyr-mt7628
 ```
 
 Its license is in `zephyr/blobs/license.txt`.
