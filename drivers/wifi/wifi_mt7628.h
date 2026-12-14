@@ -72,6 +72,14 @@
 #define SCH_PRIO_MASK        0x45c4
 #define SCH_SHARED_PAGES     0x45c8
 
+/* Queue priority maps the vendor uses; their encoding is not documented */
+#define SCH_HIGH_PRIO_LO_DEFAULT  0x55555553
+#define SCH_HIGH_PRIO_HI_DEFAULT  0x78555555
+#define SCH_QUEUE_PRIO_LO_DEFAULT 0x2b1a096e
+#define SCH_QUEUE_PRIO_HI_DEFAULT 0x785f4d3c
+#define SCH_AIRTIME_UNLIMITED     0xfffff
+#define SCH_AIRTIME_LIMITS        16
+
 /* Packet buffer engine */
 #define PSE_HIF_QUOTA       0x8120
 #define PSE_HIF_QUOTA_MAX   GENMASK(27, 16)
@@ -89,18 +97,40 @@
 #define TABLE_WINDOW_START  0x40000
 
 /* Rate adaptation and aggregation */
-#define AGG_RATE_CTRL      0x21210
-#define AGG_RATE_UP_LIMIT  0x21214
-#define AGG_RATE_DN_LIMIT  0x21218
-#define AGG_FRAME_LIMIT(n) (0x21240 + (n) * 4)
-#define AGG_WINDOW_SIZE(n) (0x21248 + (n) * 4)
-#define AGG_RTS            0x21254
-#define AGG_RTS_FRAMES     GENMASK(31, 25)
-#define AGG_CTRL           0x21270
-#define AGG_QUIRKS         0x212d8
-#define AGG_BANDWIDTH      0x212ec
-#define AGG_BANDWIDTH_MODE GENMASK(3, 2)
-#define AGG_RETRY          0x212f4
+#define AGG_RATE_CTRL           0x21210
+#define AGG_RATE_CTRL_RTS_STEP  GENMASK(12, 8)
+#define AGG_RATE_CTRL_DN_RATIO  GENMASK(17, 16)
+#define AGG_RATE_CTRL_DN_EN     BIT(19)
+#define AGG_RATE_CTRL_UP_EXTRA  GENMASK(22, 20)
+/* Attempts at each of the eight rate steps before moving up or down */
+#define AGG_RATE_UP_LIMIT       0x21214
+#define AGG_RATE_DN_LIMIT       0x21218
+#define AGG_RATE_STEPS(s0, s1, s2, s3, s4, s5, s6, s7)                                             \
+	((s0) | ((s1) << 4) | ((s2) << 8) | ((s3) << 12) | ((s4) << 16) | ((s5) << 20) |          \
+	 ((s6) << 24) | ((s7) << 28))
+/* Frames per aggregate, one byte per access category */
+#define AGG_FRAME_LIMIT(n)      (0x21240 + (n) * 4)
+#define AGG_FRAMES_PER_AC(n)    ((n) * 0x01010101U)
+/* Block ack window sizes the chip may pick from, one byte each */
+#define AGG_WINDOW_SIZE(n)      (0x21248 + (n) * 4)
+#define AGG_WINDOWS(a, b, c, d) ((a) | ((b) << 8) | ((c) << 16) | ((d) << 24))
+#define AGG_RTS                 0x21254
+#define AGG_RTS_FRAMES          GENMASK(31, 25)
+#define AGG_CTRL                0x21270
+#define AGG_CTRL_NO_BA_RULE     BIT(1)
+#define AGG_CTRL_CFEND_RATE     GENMASK(15, 4)
+#define AGG_CTRL_BAR_RATE       GENMASK(31, 20)
+#define AGG_QUIRKS              0x212d8
+#define AGG_QUIRKS_MT7628       GENMASK(4, 2)
+#define AGG_BANDWIDTH           0x212ec
+#define AGG_BANDWIDTH_MODE      GENMASK(3, 2)
+#define AGG_RETRY               0x212f4
+#define AGG_RETRY_RTS_LIMIT     GENMASK(11, 7)
+#define AGG_RETRY_BAR_LIMIT     GENMASK(15, 12)
+
+/* Rate codes of control frames: OFDM 6 Mbit/s and 24 Mbit/s */
+#define RATE_CODE_OFDM_6M  0x4b
+#define RATE_CODE_OFDM_24M 0x69
 
 /* MAC arbiter */
 #define ARB_RX_CTRL      0x21470
@@ -117,7 +147,9 @@
 #define TMAC_CTRL_TX_STREAMS GENMASK(17, 16)
 #define TMAC_CTRL_SETUP      (BIT(26) | BIT(23) | BIT(1) | BIT(0))
 #define TMAC_TX_REQ          0x2169c
+#define TMAC_TX_REQ_MT7628   BIT(27)
 #define TMAC_TX_REQ_CCA      GENMASK(31, 30)
+#define TMAC_TX_REQ_CCA_PREAMBLE 2
 #define TMAC_PROTECT         0x216b4
 #define TMAC_PROTECT_SPE     BIT(23)
 #define TMAC_TIMEOUT_CCK   0x21690
@@ -175,11 +207,16 @@
 #define RXDMA_FRAME_DEST      0x21c70
 #define RXDMA_FRAME_DEST_HOST 0xc0000000
 #define RXDMA_VEC_DEST        0x21c7c
+/* Transmit status reports are batched: up to 31 of them or 32 us */
 #define TXDMA_STATUS_MCU      0x21c80
 #define TXDMA_STATUS_HOST     0x21c84
+#define TXDMA_STATUS_QUEUES   GENMASK(6, 0)
+#define TXDMA_STATUS_COUNT    GENMASK(12, 8)
+#define TXDMA_STATUS_TIMEOUT  GENMASK(27, 16)
 #define RXDMA_TIMING_DEST     0x21c88
 
-#define SEC_CTRL 0x21a04
+#define SEC_CTRL       0x21a04
+#define SEC_CTRL_RESET (BIT(18) | GENMASK(1, 0))
 
 /* Station table: update strobe, global controls and the entries */
 #define STA_UPDATE            0x23000
@@ -230,7 +267,8 @@
 #define LPON_SUB_BEACON_TIME GENMASK(19, 0)
 
 /* Registers behind the window */
-#define TX_STATUS_TEMPLATE    0x800c0040
+/* Descriptor words 1 to 5 the chip uses for frames it sends by itself */
+#define TX_TEMPLATE(word)     (0x800c0040 + ((word) - 1) * 4)
 #define RXFIFO_INFO           0x800c0068
 #define RXFIFO_INFO_GROUPS    GENMASK(2, 0)
 #define ROM_DOWNLOAD_CTRL     0x50012498
@@ -243,6 +281,7 @@
 
 #define HW_VERSION_E1 0x8a00
 
+#define TX_RING_VOICE 3
 #define TX_RING_MCU  5
 #define RX_RING_DATA 0
 #define RX_RING_MCU  1
@@ -257,11 +296,6 @@
 #define RX_TYPE       GENMASK(31, 29)
 #define RX_TYPE_FRAME 2
 #define RX_TYPE_EVENT 7
-#define RX_EVENT_SEQ  5
-#define RX_EVENT_SIZE 12
-/* The reply to an extended command adds the command and a status word */
-#define RX_EVENT_STATUS      16
-#define RX_EVENT_RESULT_SIZE 20
 
 /*
  * A received frame follows four status words and the optional groups the
@@ -282,36 +316,50 @@
 #define RX_GROUP_PHY_SIZE   24
 #define RX_GROUP_ADDR_SIZE  16
 
+/*
+ * A frame to send follows eight descriptor words. Word 0 holds the length and
+ * the queue, word 1 the station and header, word 2 the frame type and rate
+ * mode, word 3 the attempts, word 5 the status request and word 6 the rate.
+ */
+#define TXD_SIZE            32
+#define TXD0_LEN            GENMASK(15, 0)
+#define TXD0_QUEUE          GENMASK(30, 27)
+#define TXD1_STATION        GENMASK(7, 0)
+#define TXD1_HDR_WORDS      GENMASK(12, 8)
+#define TXD1_HDR_DOT11      (2U << 13)
+#define TXD1_LONG           BIT(15)
+#define TXD2_SUBTYPE        GENMASK(3, 0)
+#define TXD2_TYPE           GENMASK(5, 4)
+#define TXD2_GROUP_ADDR     BIT(10)
+#define TXD2_NO_AGGREGATION BIT(29)
+#define TXD2_FIXED_RATE     BIT(31)
+#define TXD3_ATTEMPTS       GENMASK(15, 11)
+#define TXD3_ATTEMPTS_MAX   15
+#define TXD5_SW_POWER_SAVE  BIT(13)
+#define TXD6_FIXED_BW       BIT(10)
+
 /* 802.11 management frame */
 #define DOT11_FC_TYPE_SUBTYPE GENMASK(7, 2)
+#define DOT11_FC_PROBE_RESP   0x14
 #define DOT11_FC_BEACON       0x20
+#define DOT11_FC_SUBTYPE      GENMASK(7, 4)
+#define DOT11_FC_TYPE         GENMASK(3, 2)
+#define DOT11_ADDR1           4
+#define DOT11_HDR_SIZE        24
 #define DOT11_ADDR3           16
 #define DOT11_BEACON_IES      36
 #define DOT11_IE_SSID         0
 #define DOT11_SSID_MAX        32
 
-/*
- * MCU message: an 8 byte header, 4 more bytes when it goes to the ROM code
- * and 24 more when it goes to the firmware. An extended command travels
- * under one common command ID with its own ID at offset 9.
- */
-#define MSG_LEN         0
-#define MSG_PORT        2
-#define MSG_CMD         4
-#define MSG_TYPE        5
-#define MSG_MODE        6
-#define MSG_SEQ         7
-#define MSG_EXT_CMD     9
-#define MSG_EXT_ACK     11
-#define MSG_ROM_HDR     12
-#define MSG_FW_HDR      32
-#define MSG_MAX         4096
-#define MSG_TYPE_CMD    0xa0
-#define MSG_PORT_CMD    0x8000
-#define MSG_PORT_DATA   0xc000
-#define MSG_MODE_SET    1
-#define MSG_MODE_NONE   3
-#define MSG_SEQ_MAX     15
+/* MCU message header fields */
+#define MSG_ROM_HDR_SIZE 12
+#define MSG_MAX          4096
+#define MSG_TYPE_CMD     0xa0
+#define MSG_PORT_CMD     0x8000
+#define MSG_PORT_DATA    0xc000
+#define MSG_MODE_SET     1
+#define MSG_MODE_NONE    3
+#define MSG_SEQ_MAX      15
 
 #define CMD_DOWNLOAD_BEGIN 0x01
 #define CMD_FW_START       0x02
@@ -321,33 +369,30 @@
 #define EXT_CMD_TX_POWER   0x11
 #define EXT_CMD_CAL_DATA   0x21
 
-/* Channel request */
-#define CHAN_REQ_SIZE       36
-#define CHAN_REQ_PRIMARY    0
-#define CHAN_REQ_CENTER     1
-#define CHAN_REQ_TX_STREAMS 3
-#define CHAN_REQ_RX_STREAMS 4
-#define CHAN_REQ_POWER      12
-#define CHAN_REQ_POWER_LEN  21
-
-/* Transmit power request: mostly calibration bytes */
-#define POWER_REQ_SIZE 44
-
 #define FW_LOAD_ADDR      0x100000
 #define FW_DOWNLOAD_ACK   BIT(31)
-#define FW_TRAILER_SIZE   29
-#define FW_TRAILER_DATE   10
-#define FW_TRAILER_LEN    25
-#define FW_TRAILER_EXTRA  4
+/* The download length in the firmware trailer leaves out a 4 byte checksum */
+#define FW_CHECKSUM_SIZE  4
 
 /* Calibration data layout */
 #define CAL_SIZE        1024
 #define CAL_CHIP_ID     0x000
 #define CAL_MAC_ADDR    0x004
-#define CAL_ANTENNAS    0x034
-#define CAL_TARGET_PWR  0x058
-#define CAL_RATE_PWR    0x0a0
-#define CAL_RATE_PWR_LEN 14
+#define CAL_ANTENNAS      0x034
+#define CAL_ANTENNAS_RX   GENMASK(3, 0)
+#define CAL_ANTENNAS_TX   GENMASK(7, 4)
+#define CAL_TEMP_COMP     0x036
+#define CAL_TSSI          0x037
+#define CAL_BW40_DELTA    0x050
+#define CAL_TARGET_PWR    0x058
+#define CAL_CHAN_DELTA_0  0x059
+#define CAL_TARGET_PWR_1  0x05e
+#define CAL_CHAN_DELTA_1  0x05f
+#define CAL_CHAN_DELTA_LEN 3
+#define CAL_RATE_PWR      0x0a0
+#define CAL_RATE_PWR_LEN  14
+#define CAL_TEMP_STEPS    0x0c6
+#define CAL_TEMP_STEPS_LEN 17
 #define CAL_PWR_VALID   BIT(7)
 #define CAL_PWR_POSITIVE BIT(6)
 #define CAL_TARGET_NEGATIVE BIT(6)
@@ -357,6 +402,9 @@
 #define MCU_TX_DESCS  32
 #define MCU_RX_DESCS  16
 #define DATA_RX_DESCS 32
+#define DATA_TX_DESCS 16
+#define TX_BUF_SIZE   2048
+#define TX_ATTEMPTS   8
 #define RX_BUF_SIZE   2048
 
 #define MCU_DRAIN_TIMEOUT_US 1000000
