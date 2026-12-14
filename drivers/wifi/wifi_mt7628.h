@@ -268,21 +268,20 @@
 
 /* Ciphers of a station entry and of a received frame */
 #define CIPHER_NONE 0
+#define CIPHER_TKIP 2
 #define CIPHER_CCMP 4
 
 /* The key starts its record; the rest of these 32 bytes stays zero for CCMP */
 #define STA_KEY_DATA_SIZE 32
-#define CCMP_KEY_SIZE     16
+#define CIPHER_KEY_SIZE   16
 
-/*
- * CCMP header between the 802.11 header and the payload of a protected
- * frame: the 48 bit packet number, lowest byte first, around a reserved byte
- * and a byte with the key index.
- */
-#define CCMP_HDR_SIZE      8
-#define CCMP_HDR_KEY       3
-#define CCMP_HDR_EXT_IV    BIT(5)
-#define CCMP_HDR_KEY_INDEX GENMASK(7, 6)
+/* A TKIP key carries two MIC keys after the cipher key, the record swaps them */
+#define TKIP_KEY_SIZE      32
+#define TKIP_MIC_KEY_SIZE  8
+#define TKIP_KEY_TX_MIC    16
+#define TKIP_KEY_RX_MIC    24
+#define TKIP_RECORD_RX_MIC 16
+#define TKIP_RECORD_TX_MIC 24
 
 /* Beacon timing */
 #define LPON_BSS_MODE        0x24020
@@ -334,7 +333,7 @@
 #define RX_FRAME_CHANNEL    GENMASK(15, 9)
 #define RX_FRAME_CIPHER     GENMASK(15, 12)
 #define RX_FRAME_BAD_FCS    BIT(17)
-#define RX_FRAME_BAD_CIPHER (BIT(18) | BIT(19) | BIT(20))
+#define RX_FRAME_BAD_CIPHER (BIT(18) | BIT(19) | BIT(20) | BIT(21))
 #define RX_FRAME_TOO_LONG   BIT(24)
 #define RX_STATUS_SIZE      16
 #define RX_GROUP_KEY_SIZE   16

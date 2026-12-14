@@ -913,7 +913,7 @@ static void wifi_mt7628_tx_end(const struct device *dev, size_t len)
 	bool to_ap = type == DOT11_TYPE_DATA;
 	uint8_t station = to_ap ? STA_AP : STA_BROADCAST;
 	uint8_t rate = to_ap ? RATE_CODE_CCK_11M : RATE_CODE_CCK_1M;
-	const uint8_t *ccmp = &buf[TXD_SIZE + DOT11_HDR_SIZE];
+	uint64_t packet_number = data->tx_packet_number;
 	bool group_addr = (hdr->receiver[0] & 1U) != 0U;
 	uint32_t txd[TXD_SIZE / 4] = {0};
 	struct wifi_mt7628_desc *desc;
@@ -931,12 +931,12 @@ static void wifi_mt7628_tx_end(const struct device *dev, size_t len)
 	txd[3] = FIELD_PREP(TXD3_ATTEMPTS, TX_ATTEMPTS);
 	txd[5] = TXD5_SW_POWER_SAVE;
 
-	/* The radio encrypts with the packet number of the CCMP header. */
+	/* The radio adds the CCMP header and check with this packet number. */
 	if ((hdr->frame_control[1] & DOT11_FC_PROTECTED) != 0U) {
 		txd[1] |= TXD1_PROTECTED;
 		txd[3] |= TXD3_PN_VALID;
-		txd[4] = sys_get_le16(&ccmp[0]) | (uint32_t)sys_get_le16(&ccmp[4]) << 16;
-		txd[5] |= FIELD_PREP(TXD5_PN_HIGH, sys_get_le16(&ccmp[6]));
+		txd[4] = packet_number & UINT32_MAX;
+		txd[5] |= FIELD_PREP(TXD5_PN_HIGH, packet_number >> 32);
 	}
 	txd[6] = TXD6_FIXED_BW | FIELD_PREP(TXD6_RATE, rate);
 
@@ -1427,16 +1427,20 @@ static void wifi_mt7628_sta_assign(const struct device *dev, uint8_t idx, const 
 
 /* Give a station entry a CCMP key, or take its key away with NULL. */
 static void wifi_mt7628_sta_set_key(const struct device *dev, uint8_t idx, uint8_t key_index,
-				    const uint8_t *key)
+				    uint32_t cipher, const uint8_t *key)
 {
 	uint8_t record[STA_KEY_DATA_SIZE] = {0};
-	uint32_t cipher = CIPHER_NONE;
 	uint32_t valid = 0U;
 
-	if (key != NULL) {
-		memcpy(record, key, CCMP_KEY_SIZE);
-		cipher = CIPHER_CCMP;
+	if (cipher != CIPHER_NONE) {
+		memcpy(record, key, CIPHER_KEY_SIZE);
 		valid = STA_W0_KEY_VALID | FIELD_PREP(STA_W0_KEY_INDEX, key_index);
+	}
+
+	/* The radio wants the receive MIC key of TKIP before the transmit one. */
+	if (cipher == CIPHER_TKIP) {
+		memcpy(&record[TKIP_RECORD_RX_MIC], &key[TKIP_KEY_RX_MIC], TKIP_MIC_KEY_SIZE);
+		memcpy(&record[TKIP_RECORD_TX_MIC], &key[TKIP_KEY_TX_MIC], TKIP_MIC_KEY_SIZE);
 	}
 
 	for (uint32_t ofs = 0U; ofs < sizeof(record); ofs += 4U) {
@@ -1834,8 +1838,8 @@ static bool wifi_mt7628_link_reset(const struct device *dev)
 	data->key_set = false;
 
 	wifi_mt7628_set_bssid(dev, NULL);
-	wifi_mt7628_sta_set_key(dev, STA_AP, 0U, NULL);
-	wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, NULL);
+	wifi_mt7628_sta_set_key(dev, STA_AP, 0U, CIPHER_NONE, NULL);
+	wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, CIPHER_NONE, NULL);
 
 	if (was_connected) {
 		net_if_carrier_off(data->iface);
@@ -2110,15 +2114,10 @@ static int wifi_mt7628_send(const struct device *dev, struct net_pkt *pkt)
 	size_t payload_len;
 	size_t hdr_size = sizeof(*hdr);
 	uint8_t *frame;
-	uint8_t *ccmp;
 	int ret;
 
 	if (data->link_state != LINK_CONNECTED) {
 		return -ENETDOWN;
-	}
-
-	if (data->key_set) {
-		hdr_size += CCMP_HDR_SIZE;
 	}
 
 	if (len < sizeof(eth) || len - sizeof(eth) > NET_ETH_MTU) {
@@ -2133,7 +2132,6 @@ static int wifi_mt7628_send(const struct device *dev, struct net_pkt *pkt)
 	}
 
 	hdr = (void *)frame;
-	ccmp = &frame[sizeof(*hdr)];
 	snap = (void *)&frame[hdr_size];
 
 	ret = net_pkt_read(pkt, &eth, sizeof(eth));
@@ -2155,12 +2153,7 @@ static int wifi_mt7628_send(const struct device *dev, struct net_pkt *pkt)
 
 	if (data->key_set) {
 		hdr->frame_control[1] |= DOT11_FC_PROTECTED;
-
 		data->tx_packet_number++;
-		sys_put_le16(data->tx_packet_number & 0xffffU, &ccmp[0]);
-		ccmp[2] = 0U;
-		ccmp[CCMP_HDR_KEY] = CCMP_HDR_EXT_IV | FIELD_PREP(CCMP_HDR_KEY_INDEX, 0);
-		sys_put_le32(data->tx_packet_number >> 16, &ccmp[4]);
 	}
 
 	memcpy(snap->header, snap_header, sizeof(snap->header));
@@ -2452,20 +2445,26 @@ static int wifi_mt7628_supp_set_key(void *if_priv, const unsigned char *ifname, 
 	if (alg == WPA_ALG_NONE) {
 		if (pairwise) {
 			data->key_set = false;
-			wifi_mt7628_sta_set_key(dev, STA_AP, 0U, NULL);
+			wifi_mt7628_sta_set_key(dev, STA_AP, 0U, CIPHER_NONE, NULL);
 		} else {
-			wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, NULL);
+			wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, CIPHER_NONE, NULL);
 		}
 
 		return 0;
 	}
 
-	if (alg != WPA_ALG_CCMP || key_len != CCMP_KEY_SIZE) {
+	/* Networks that also admit WPA stations keep a TKIP group key. */
+	if (!pairwise && alg == WPA_ALG_TKIP && key_len == TKIP_KEY_SIZE) {
+		wifi_mt7628_sta_set_key(dev, STA_BROADCAST, key_idx, CIPHER_TKIP, key);
+		return 0;
+	}
+
+	if (alg != WPA_ALG_CCMP || key_len != CIPHER_KEY_SIZE) {
 		return -ENOTSUP;
 	}
 
 	if (!pairwise) {
-		wifi_mt7628_sta_set_key(dev, STA_BROADCAST, key_idx, key);
+		wifi_mt7628_sta_set_key(dev, STA_BROADCAST, key_idx, CIPHER_CCMP, key);
 		return 0;
 	}
 
@@ -2477,7 +2476,7 @@ static int wifi_mt7628_supp_set_key(void *if_priv, const unsigned char *ifname, 
 	/* The last handshake message, queued just before, has to leave unencrypted. */
 	k_sleep(LINK_KEY_SETTLE);
 
-	wifi_mt7628_sta_set_key(dev, STA_AP, key_idx, key);
+	wifi_mt7628_sta_set_key(dev, STA_AP, key_idx, CIPHER_CCMP, key);
 	data->tx_packet_number = 0U;
 	data->key_set = true;
 
