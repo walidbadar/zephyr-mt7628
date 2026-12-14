@@ -1,5 +1,9 @@
 # zrouter
 
+<p align="center">
+  <img src="doc/images/zrouter-logo.svg" alt="zrouter logo" width="160">
+</p>
+
 Router firmware on Zephyr. For now an out-of-tree module with the MediaTek
 MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 board (`wa850re_v6`).
 

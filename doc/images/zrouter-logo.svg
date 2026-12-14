@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  zrouter logo: a "z" whose dot radiates a wireless signal, above the five
+  ports of an Ethernet switch. Original artwork for this project.
+  SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+  SPDX-License-Identifier: Apache-2.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"
+     role="img" aria-label="zrouter">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22c1c3"/>
+      <stop offset="1" stop-color="#2b5fd9"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#tile)"/>
+  <path d="M62 56H150L62 140H110" fill="none" stroke="#ffffff" stroke-width="26"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="156" cy="140" r="15" fill="#ffffff"/>
+  <g fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round">
+    <path d="M156 104A36 36 0 0 1 192 140"/>
+    <path d="M156 78A62 62 0 0 1 218 140" opacity="0.75"/>
+  </g>
+  <rect x="40" y="176" width="176" height="52" rx="12" fill="#ffffff"/>
+  <g fill="#12306b">
+    <rect x="54" y="190" width="22" height="24" rx="3"/>
+    <rect x="85.5" y="190" width="22" height="24" rx="3"/>
+    <rect x="117" y="190" width="22" height="24" rx="3"/>
+    <rect x="148.5" y="190" width="22" height="24" rx="3"/>
+    <rect x="180" y="190" width="22" height="24" rx="3"/>
+  </g>
+  <g fill="#22c1c3">
+    <rect x="59" y="194" width="12" height="5" rx="1.5"/>
+    <rect x="90.5" y="194" width="12" height="5" rx="1.5"/>
+    <rect x="122" y="194" width="12" height="5" rx="1.5"/>
+    <rect x="153.5" y="194" width="12" height="5" rx="1.5"/>
+    <rect x="185" y="194" width="12" height="5" rx="1.5"/>
+  </g>
+</svg>
