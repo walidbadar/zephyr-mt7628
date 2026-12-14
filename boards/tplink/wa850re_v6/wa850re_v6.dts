@@ -161,3 +161,8 @@
 &ephy4 {
 	status = "okay";
 };
+
+&wmac {
+	calibration-partition = <&radio_partition>;
+	status = "okay";
+};
