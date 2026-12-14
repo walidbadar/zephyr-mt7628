@@ -25,9 +25,13 @@ void soc_early_init_hook(void)
 	/*
 	 * A thread keeps the interrupt mask it was created with, so a line
 	 * enabled by a driver later stays masked in the threads that already
-	 * exist. Unmask the frame engine line before any thread is created.
+	 * exist. Unmask the frame engine and radio lines before any thread is
+	 * created.
 	 */
 #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(ethernet))
 	irq_enable(DT_IRQN(DT_NODELABEL(ethernet)));
+#endif
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(wmac))
+	irq_enable(DT_IRQN(DT_NODELABEL(wmac)));
 #endif
 }
