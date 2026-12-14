@@ -184,6 +184,9 @@
 #define RMAC_OWN_ADDR_LO(n)   (0x21824 + (n) * 8)
 #define RMAC_OWN_ADDR_HI(n)   (0x21828 + (n) * 8)
 #define RMAC_OWN_ADDR_VALID   BIT(16)
+#define RMAC_BSSID_LO(n)      (0x21804 + (n) * 8)
+#define RMAC_BSSID_HI(n)      (0x21808 + (n) * 8)
+#define RMAC_BSSID_VALID      BIT(16)
 #define RMAC_CTRL             0x21878
 #define RMAC_CTRL_BSS_MASK    GENMASK(25, 24)
 #define RMAC_CTRL_LONG_LEN    BIT(30)
@@ -342,19 +345,44 @@
 #define TXD3_ATTEMPTS_MAX   15
 #define TXD5_SW_POWER_SAVE  BIT(13)
 #define TXD6_FIXED_BW       BIT(10)
+#define TXD6_RATE           GENMASK(29, 18)
+
+/* Rate codes of the 802.11b rates */
+#define RATE_CODE_CCK_1M  0
+#define RATE_CODE_CCK_11M 3
 
 /* 802.11 management frame */
 #define DOT11_FC_TYPE_SUBTYPE GENMASK(7, 2)
+#define DOT11_FC_ASSOC_REQ    0x00
+#define DOT11_FC_ASSOC_RESP   0x04
 #define DOT11_FC_PROBE_REQ    0x10
 #define DOT11_FC_PROBE_RESP   0x14
 #define DOT11_FC_BEACON       0x20
+#define DOT11_FC_DISASSOC     0x28
+#define DOT11_FC_AUTH         0x2c
+#define DOT11_FC_DEAUTH       0x30
 #define DOT11_FC_SUBTYPE      GENMASK(7, 4)
 #define DOT11_FC_TYPE         GENMASK(3, 2)
+#define DOT11_TYPE_DATA       2
+/* Data frame subtypes: one bit for frames without data, one for a QoS field */
+#define DOT11_FC_NO_DATA      BIT(6)
+#define DOT11_FC_QOS          BIT(7)
+#define DOT11_QOS_SIZE        2
+/* Second byte of the frame control field */
+#define DOT11_FC_TO_AP        BIT(0)
+#define DOT11_FC_FROM_AP      BIT(1)
+#define DOT11_FC_PROTECTED    BIT(6)
 #define DOT11_ADDR1           4
 #define DOT11_HDR_SIZE        24
 #define DOT11_ADDR3           16
 #define DOT11_CAPABILITY       34
+#define DOT11_CAP_ESS         BIT(0)
 #define DOT11_CAP_PRIVACY     BIT(4)
+#define DOT11_CAP_SHORT_SLOT  BIT(10)
+#define DOT11_AUTH_OPEN       0
+#define DOT11_AUTH_REPLY      2
+#define DOT11_STATUS_OK       0
+#define DOT11_REASON_LEAVING  3
 #define DOT11_BEACON_IES      36
 #define DOT11_SSID_MAX        32
 
@@ -386,6 +414,9 @@
 
 /* Vendor element that announces WPA version 1 */
 #define WPA_IE_OUI_TYPE {0x00, 0x50, 0xf2, 0x01}
+
+/* Header between an 802.11 data header and the payload, before the EtherType */
+#define LLC_SNAP_HEADER {0xaa, 0xaa, 0x03, 0x00, 0x00, 0x00}
 
 /* Rates in units of 500 kbit/s */
 #define DOT11_RATES     {2, 4, 11, 22, 12, 18, 24, 36}
@@ -444,6 +475,7 @@
 #define DATA_RX_DESCS 32
 #define DATA_TX_DESCS 16
 #define TX_BUF_SIZE   2048
+#define TX_FRAME_MAX  (TX_BUF_SIZE - TXD_SIZE)
 #define TX_ATTEMPTS   8
 #define RX_BUF_SIZE   2048
 
@@ -462,6 +494,14 @@
 /* Longer than the usual 102.4 ms between beacons */
 #define SCAN_DWELL        K_MSEC(120)
 #define SCAN_MAX_NETWORKS 32
+
+/* Station entry of the access point */
+#define STA_AP 0
+
+#define LINK_ATTEMPTS           3
+#define LINK_REPLY_TIMEOUT      K_MSEC(300)
+#define LINK_CHECK_PERIOD       K_SECONDS(1)
+#define LINK_BEACON_TIMEOUT_MS  5000
 #define STATE_TIMEOUT_US     500000
 
 /* Pages of 128 bytes that each transmit queue may hold */
