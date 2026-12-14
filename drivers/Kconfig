@@ -5,6 +5,8 @@ menu "Device Drivers"
 
 rsource "cache/Kconfig"
 rsource "ethernet/Kconfig"
+rsource "gpio/Kconfig"
 rsource "pinctrl/Kconfig"
+rsource "spi/Kconfig"
 
 endmenu

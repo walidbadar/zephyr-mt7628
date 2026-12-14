@@ -24,4 +24,8 @@ choice CACHE_TYPE
 	default EXTERNAL_CACHE
 endchoice
 
+# The bus clock is a fixed clock in the devicetree.
+configdefault CLOCK_CONTROL_FIXED_RATE_CLOCK
+	default y if CLOCK_CONTROL
+
 endif # SOC_MT7628

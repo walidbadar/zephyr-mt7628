@@ -30,6 +30,14 @@
 		};
 	};
 
+	clocks {
+		bus_clk: bus-clock {
+			compatible = "fixed-clock";
+			clock-frequency = <193333333>;
+			#clock-cells = <0>;
+		};
+	};
+
 	soc {
 		compatible = "simple-bus";
 		ranges;
@@ -49,6 +57,38 @@
 				compatible = "mediatek,mt7628-pinctrl";
 				reg = <0x60 0x8>, <0x3c 0x4>;
 				reg-names = "mode", "agpio";
+			};
+
+			gpio: gpio@600 {
+				reg = <0x600 0x100>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				gpio0: gpio@0 {
+					compatible = "mediatek,mt7628-gpio";
+					reg = <0>;
+					gpio-controller;
+					#gpio-cells = <2>;
+					status = "disabled";
+				};
+
+				gpio1: gpio@1 {
+					compatible = "mediatek,mt7628-gpio";
+					reg = <1>;
+					gpio-controller;
+					#gpio-cells = <2>;
+					ngpios = <15>;
+					status = "disabled";
+				};
+			};
+
+			spi0: spi@b00 {
+				compatible = "mediatek,mt7628-spi";
+				reg = <0xb00 0x100>;
+				clocks = <&bus_clk>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				status = "disabled";
 			};
 
 			uart0: uart@c00 {

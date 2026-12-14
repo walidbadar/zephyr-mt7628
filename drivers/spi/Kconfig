@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if SPI
+
+config SPI_MT7628
+	bool "MediaTek MT7628 SPI controller driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_SPI_ENABLED
+	depends on CLOCK_CONTROL
+	select PINCTRL
+	help
+	  Enable the SPI controller driver for MediaTek MT7628.
+
+endif # SPI

@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if GPIO
+
+config GPIO_MT7628
+	bool "MediaTek MT7628 GPIO driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_GPIO_ENABLED
+	help
+	  Enable the GPIO driver for MediaTek MT7628.
+
+endif # GPIO

@@ -3,4 +3,6 @@
 
 add_subdirectory_ifdef(CONFIG_CACHE_MANAGEMENT cache)
 add_subdirectory_ifdef(CONFIG_NETWORKING ethernet)
+add_subdirectory_ifdef(CONFIG_GPIO gpio)
 add_subdirectory_ifdef(CONFIG_PINCTRL pinctrl)
+add_subdirectory_ifdef(CONFIG_SPI spi)

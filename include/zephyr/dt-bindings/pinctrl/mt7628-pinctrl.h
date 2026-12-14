@@ -102,49 +102,73 @@
 /* --- I2S: GPIO 0-3 --- */
 /** @brief I2S SDI, SDO, WS and CLK on GPIO 0 to 3. */
 #define MT7628_I2S_I2S MT7628_GPIO1(6, 0x3, 0)
+/** @brief GPIO function on the pins of the I2S group. */
+#define MT7628_I2S_GPIO MT7628_GPIO1(6, 0x3, 1)
 
 /* --- I2C: GPIO 4-5 --- */
 /** @brief I2C SCLK and SD on GPIO 4 and 5. */
 #define MT7628_I2C_I2C MT7628_GPIO1(20, 0x3, 0)
+/** @brief GPIO function on the pins of the I2C group. */
+#define MT7628_I2C_GPIO MT7628_GPIO1(20, 0x3, 1)
 
 /* --- SPI CS1: GPIO 6 --- */
 /** @brief SPI CS1 on GPIO 6. */
 #define MT7628_SPI_CS1_CS1 MT7628_GPIO1(4, 0x3, 0)
+/** @brief GPIO function on the pins of the SPI_CS1 group. */
+#define MT7628_SPI_CS1_GPIO MT7628_GPIO1(4, 0x3, 1)
 
 /* --- SPI: GPIO 7-10 --- */
 /** @brief SPI CLK, MOSI, MISO and CS0 on GPIO 7 to 10. */
 #define MT7628_SPI_SPI MT7628_GPIO1(12, 0x1, 0)
+/** @brief GPIO function on the pins of the SPI group. */
+#define MT7628_SPI_GPIO MT7628_GPIO1(12, 0x1, 1)
 
 /* --- UART0: GPIO 12-13 --- */
 /** @brief UART0 TXD and RXD on GPIO 12 and 13. */
 #define MT7628_UART0_UART MT7628_GPIO1(8, 0x3, 0)
+/** @brief GPIO function on the pins of the UART0 group. */
+#define MT7628_UART0_GPIO MT7628_GPIO1(8, 0x3, 1)
 
 /* --- SPIS: EPHY P1 pads (GPIO 14-17) --- */
 /** @brief SPI slave on GPIO 14 to 17. */
 #define MT7628_SPIS_SPIS MT7628_GPIO1_EPHY(2, 0x3, 0)
+/** @brief GPIO function on the pins of the SPIS group. */
+#define MT7628_SPIS_GPIO MT7628_GPIO1_EPHY(2, 0x3, 1)
 
 /* --- PWM0: EPHY P2 pad (GPIO 18) --- */
 /** @brief PWM channel 0 on GPIO 18. */
 #define MT7628_PWM0_PWM MT7628_GPIO1_EPHY(28, 0x3, 0)
+/** @brief GPIO function on the pins of the PWM0 group. */
+#define MT7628_PWM0_GPIO MT7628_GPIO1_EPHY(28, 0x3, 1)
 
 /* --- PWM1: EPHY P2 pad (GPIO 19) --- */
 /** @brief PWM channel 1 on GPIO 19. */
 #define MT7628_PWM1_PWM MT7628_GPIO1_EPHY(30, 0x3, 0)
+/** @brief GPIO function on the pins of the PWM1 group. */
+#define MT7628_PWM1_GPIO MT7628_GPIO1_EPHY(30, 0x3, 1)
 
 /* --- UART2: EPHY P2 pads (GPIO 20-21) --- */
 /** @brief UART2 TXD and RXD on GPIO 20 and 21. */
 #define MT7628_UART2_UART MT7628_GPIO1_EPHY(26, 0x3, 0)
+/** @brief GPIO function on the pins of the UART2 group. */
+#define MT7628_UART2_GPIO MT7628_GPIO1_EPHY(26, 0x3, 1)
 
 /* --- SD: EPHY P3 and P4 pads (GPIO 22-29) --- */
 /** @brief SDXC on GPIO 22 to 29. */
 #define MT7628_SD_SDXC MT7628_GPIO1_EPHY(10, 0x3, 0)
+/** @brief GPIO function on the pins of the SD group. */
+#define MT7628_SD_GPIO MT7628_GPIO1_EPHY(10, 0x3, 1)
 
 /* --- WDT: GPIO 38 --- */
 /** @brief Watchdog reset output on GPIO 38. */
 #define MT7628_WDT_WDT MT7628_GPIO1(14, 0x1, 0)
+/** @brief GPIO function on the pins of the WDT group. */
+#define MT7628_WDT_GPIO MT7628_GPIO1(14, 0x1, 1)
 
 /* --- UART1: GPIO 45-46 --- */
 /** @brief UART1 TXD and RXD on GPIO 45 and 46. */
 #define MT7628_UART1_UART MT7628_GPIO1(24, 0x3, 0)
+/** @brief GPIO function on the pins of the UART1 group. */
+#define MT7628_UART1_GPIO MT7628_GPIO1(24, 0x3, 1)
 
 #endif /* ZEPHYR_INCLUDE_DT_BINDINGS_PINCTRL_MT7628_PINCTRL_H_ */

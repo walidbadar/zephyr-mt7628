@@ -13,7 +13,9 @@ MT7628 SoC (MIPS 24KEc) and the TP-Link TL-WA850RE v6 board (`wa850re_v6`).
 - `dts/mips/mediatek/mt7628.dtsi`, `dts/bindings`: devicetree
 - `boards/tplink/wa850re_v6`: board, with its documentation in `doc/index.rst`
 - `drivers/cache`: MIPS32 cache driver behind the Zephyr cache API
+- `drivers/gpio`: GPIO banks
 - `drivers/pinctrl`: pin controller
+- `drivers/spi`: SPI controller
 - `drivers/ethernet`: frame engine Ethernet driver, with the MDIO bus in
   `mdio` and the embedded PHYs in `phy`
 

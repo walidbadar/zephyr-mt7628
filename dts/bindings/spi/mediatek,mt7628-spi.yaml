@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 SPI controller.
+
+  The controller drives two chip selects of its own and shifts data in one
+  direction at a time: a transfer may send and then receive, but a buffer
+  set that sends and receives at the same position is rejected. Words are
+  8 bits wide and sent most significant bit first.
+
+compatible: "mediatek,mt7628-spi"
+
+include: [spi-controller.yaml, pinctrl-device.yaml]
+
+properties:
+  reg:
+    required: true
+
+  clocks:
+    required: true
+    description: Bus clock that feeds the controller.

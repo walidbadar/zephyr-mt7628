@@ -4,6 +4,7 @@
 config SOC_MT7628
 	select MIPS
 	select MIPS_CP0_TIMER
+	select CLOCK_CONTROL
 	select SOC_EARLY_INIT_HOOK
 	select CPU_HAS_DCACHE
 	select CPU_HAS_ICACHE
