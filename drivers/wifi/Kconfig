@@ -8,6 +8,9 @@ config WIFI_MT7628
 	default y
 	depends on DT_HAS_MEDIATEK_MT7628_WMAC_ENABLED
 	depends on FLASH
+	select NET_L2_ETHERNET
+	select NET_L2_WIFI_MGMT
+	select WIFI_USE_NATIVE_NETWORKING
 	help
 	  Enable the driver for the 2.4 GHz radio of MediaTek MT7628. The
 	  radio firmware is read from zephyr/blobs/wifi in this module.

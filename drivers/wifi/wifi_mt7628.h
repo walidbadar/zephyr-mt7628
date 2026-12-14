@@ -316,6 +316,11 @@
 #define RX_GROUP_PHY_SIZE   24
 #define RX_GROUP_ADDR_SIZE  16
 
+/* Fourth word of the PHY group: signal strength of each antenna in dBm */
+#define RX_PHY_RSSI_WORD 3
+#define RX_PHY_RSSI_0    GENMASK(7, 0)
+#define RX_PHY_RSSI_1    GENMASK(27, 20)
+
 /*
  * A frame to send follows eight descriptor words. Word 0 holds the length and
  * the queue, word 1 the station and header, word 2 the frame type and rate
@@ -340,6 +345,7 @@
 
 /* 802.11 management frame */
 #define DOT11_FC_TYPE_SUBTYPE GENMASK(7, 2)
+#define DOT11_FC_PROBE_REQ    0x10
 #define DOT11_FC_PROBE_RESP   0x14
 #define DOT11_FC_BEACON       0x20
 #define DOT11_FC_SUBTYPE      GENMASK(7, 4)
@@ -347,9 +353,43 @@
 #define DOT11_ADDR1           4
 #define DOT11_HDR_SIZE        24
 #define DOT11_ADDR3           16
+#define DOT11_CAPABILITY       34
+#define DOT11_CAP_PRIVACY     BIT(4)
 #define DOT11_BEACON_IES      36
-#define DOT11_IE_SSID         0
 #define DOT11_SSID_MAX        32
+
+/* Information elements: one byte identifier, one byte length, then the body */
+#define DOT11_IE_HDR_SIZE  2
+#define DOT11_IE_SSID      0
+#define DOT11_IE_RATES     1
+#define DOT11_IE_CHANNEL   3
+#define DOT11_IE_RSN       48
+#define DOT11_IE_EXT_RATES 50
+#define DOT11_IE_VENDOR    221
+
+/*
+ * RSN element body: version, group cipher, then the counted lists of pairwise
+ * ciphers and of key management suites, then the capabilities.
+ */
+#define RSN_PAIRWISE_COUNT   6
+#define RSN_COUNT_SIZE       2
+#define RSN_SUITE_SIZE       4
+#define RSN_SUITE_TYPE       3
+#define RSN_MIN_SIZE         18
+#define RSN_AKM_EAP          1
+#define RSN_AKM_PSK          2
+#define RSN_AKM_EAP_SHA256   5
+#define RSN_AKM_PSK_SHA256   6
+#define RSN_AKM_SAE          8
+#define RSN_CAP_MFP_REQUIRED BIT(6)
+#define RSN_CAP_MFP_CAPABLE  BIT(7)
+
+/* Vendor element that announces WPA version 1 */
+#define WPA_IE_OUI_TYPE {0x00, 0x50, 0xf2, 0x01}
+
+/* Rates in units of 500 kbit/s */
+#define DOT11_RATES     {2, 4, 11, 22, 12, 18, 24, 36}
+#define DOT11_EXT_RATES {48, 72, 96, 108}
 
 /* MCU message header fields */
 #define MSG_ROM_HDR_SIZE 12
@@ -417,6 +457,11 @@
 #define SIFS_TIME_US 10
 
 #define DEFAULT_CHANNEL 1
+
+#define SCAN_LAST_CHANNEL 13
+/* Longer than the usual 102.4 ms between beacons */
+#define SCAN_DWELL        K_MSEC(120)
+#define SCAN_MAX_NETWORKS 32
 #define STATE_TIMEOUT_US     500000
 
 /* Pages of 128 bytes that each transmit queue may hold */

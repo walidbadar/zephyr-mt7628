@@ -9,7 +9,7 @@ description: |
 
 compatible: "mediatek,mt7628-wmac"
 
-include: base.yaml
+include: [base.yaml, wifi-native.yaml]
 
 properties:
   reg:
