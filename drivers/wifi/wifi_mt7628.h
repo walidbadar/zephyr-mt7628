@@ -240,8 +240,11 @@
 /* Word 0 to 4 of a station entry */
 #define STA_W0_ADDR_HI    GENMASK(15, 0)
 #define STA_W0_MATCH_A1   BIT(22)
+#define STA_W0_KEY_INDEX  GENMASK(24, 23)
+#define STA_W0_KEY_VALID  BIT(26)
 #define STA_W0_VALID      BIT(28)
 #define STA_W0_MATCH_A2   BIT(29)
+#define STA_W2_CIPHER     GENMASK(6, 3)
 #define STA_W2_ADMISSION  BIT(30)
 #define STA_W3_TX_PAGE    GENMASK(10, 0)
 #define STA_W3_TX_SLOT    GENMASK(15, 11)
@@ -262,6 +265,24 @@
 #define STA_TX_INFO(n)   (TABLE_WINDOW_START + (n) * STA_TX_INFO_SIZE)
 #define STA_KEY(n)       (STA_TX_INFO(STA_COUNT) + (n) * STA_KEY_SIZE)
 #define STA_STAT(n)      (STA_KEY(STA_COUNT) + (n) * STA_STAT_SIZE)
+
+/* Ciphers of a station entry and of a received frame */
+#define CIPHER_NONE 0
+#define CIPHER_CCMP 4
+
+/* The key starts its record; the rest of these 32 bytes stays zero for CCMP */
+#define STA_KEY_DATA_SIZE 32
+#define CCMP_KEY_SIZE     16
+
+/*
+ * CCMP header between the 802.11 header and the payload of a protected
+ * frame: the 48 bit packet number, lowest byte first, around a reserved byte
+ * and a byte with the key index.
+ */
+#define CCMP_HDR_SIZE      8
+#define CCMP_HDR_KEY       3
+#define CCMP_HDR_EXT_IV    BIT(5)
+#define CCMP_HDR_KEY_INDEX GENMASK(7, 6)
 
 /* Beacon timing */
 #define LPON_BSS_MODE        0x24020
@@ -311,7 +332,9 @@
 #define RX_FRAME_GROUP_ADDR BIT(28)
 #define RX_FRAME_PADDED     BIT(22)
 #define RX_FRAME_CHANNEL    GENMASK(15, 9)
+#define RX_FRAME_CIPHER     GENMASK(15, 12)
 #define RX_FRAME_BAD_FCS    BIT(17)
+#define RX_FRAME_BAD_CIPHER (BIT(18) | BIT(19) | BIT(20))
 #define RX_FRAME_TOO_LONG   BIT(24)
 #define RX_STATUS_SIZE      16
 #define RX_GROUP_KEY_SIZE   16
@@ -336,6 +359,7 @@
 #define TXD1_HDR_WORDS      GENMASK(12, 8)
 #define TXD1_HDR_DOT11      (2U << 13)
 #define TXD1_LONG           BIT(15)
+#define TXD1_PROTECTED      BIT(23)
 #define TXD2_SUBTYPE        GENMASK(3, 0)
 #define TXD2_TYPE           GENMASK(5, 4)
 #define TXD2_GROUP_ADDR     BIT(10)
@@ -343,6 +367,8 @@
 #define TXD2_FIXED_RATE     BIT(31)
 #define TXD3_ATTEMPTS       GENMASK(15, 11)
 #define TXD3_ATTEMPTS_MAX   15
+#define TXD3_PN_VALID       BIT(30)
+#define TXD5_PN_HIGH        GENMASK(31, 16)
 #define TXD5_SW_POWER_SAVE  BIT(13)
 #define TXD6_FIXED_BW       BIT(10)
 #define TXD6_RATE           GENMASK(29, 18)
@@ -375,6 +401,7 @@
 #define DOT11_ADDR1           4
 #define DOT11_HDR_SIZE        24
 #define DOT11_ADDR3           16
+#define DOT11_BEACON_INTERVAL  32
 #define DOT11_CAPABILITY       34
 #define DOT11_CAP_ESS         BIT(0)
 #define DOT11_CAP_PRIVACY     BIT(4)
@@ -482,7 +509,8 @@
 #define MCU_DRAIN_TIMEOUT_US 1000000
 #define MCU_REPLY_TIMEOUT    K_SECONDS(3)
 
-#define RX_STACK_SIZE 2048
+/* Events for the supplicant are made on the receive thread */
+#define RX_STACK_SIZE (IS_ENABLED(CONFIG_WIFI_NM_WPA_SUPPLICANT) ? 4096 : 2048)
 #define RX_PRIORITY   K_PRIO_COOP(2)
 
 #define SLOT_TIME_US 9
@@ -494,6 +522,17 @@
 /* Longer than the usual 102.4 ms between beacons */
 #define SCAN_DWELL        K_MSEC(120)
 #define SCAN_MAX_NETWORKS 32
+/* Elements kept of each network for the supplicant */
+#define SCAN_IES_MAX      512
+
+/* Elements the supplicant may add to an association request */
+#define ASSOC_EXTRA_IES_MAX 128
+
+/* Data frames are sent at 11 Mbit/s */
+#define DATA_RATE_KBPS 11000
+#define MAX_POWER_DBM  20
+/* Time for a queued handshake message to pass before its key takes effect */
+#define LINK_KEY_SETTLE K_MSEC(50)
 
 /* Station entry of the access point */
 #define STA_AP 0

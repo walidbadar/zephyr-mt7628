@@ -4,6 +4,7 @@
 zephyr_library()
 zephyr_library_property(ALLOW_EMPTY TRUE)
 zephyr_library_sources_ifdef(CONFIG_WIFI_MT7628 wifi_mt7628.c)
+zephyr_library_link_libraries_ifdef(CONFIG_WIFI_NM_WPA_SUPPLICANT hostap)
 
 if(CONFIG_WIFI_MT7628)
   set(fw_dir ${ZEPHYR_ZEPHYR_MT7628_MODULE_DIR}/zephyr/blobs/wifi)
