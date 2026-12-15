@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 I2S controller.
+
+  Only transmission is supported: 16-bit stereo, as bit and frame clock
+  controller or target.
+
+compatible: "mediatek,mt7628-i2s"
+
+include: [i2s-controller.yaml, pinctrl-device.yaml]
+
+properties:
+  reg:
+    required: true
+    description: |
+      The controller, and the CLKCFG1 and RSTCTRL registers of the system
+      controller.
+
+  reg-names:
+    required: true
+
+  clocks:
+    required: true
+    description: Clock that the bit clock is divided from.
+
+  dmas:
+    required: true
+
+  dma-names:
+    required: true
+
+examples:
+  - |
+    i2s0: i2s@a00 {
+      compatible = "mediatek,mt7628-i2s";
+      reg = <0xa00 0x100>, <0x30 0x4>, <0x34 0x4>;
+      reg-names = "i2s", "clkcfg1", "rstctl";
+      clocks = <&pll_clk>;
+      dmas = <&gdma 4 2>;
+      dma-names = "tx";
+      pinctrl-0 = <&i2s0_default>;
+      pinctrl-names = "default";
+    };

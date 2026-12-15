@@ -15,6 +15,7 @@ support package.
 - `drivers/cache`: MIPS32 cache driver behind the Zephyr cache API
 - `drivers/dma`: generic DMA controller
 - `drivers/gpio`: GPIO banks
+- `drivers/i2s`: I2S controller (transmit only), fed through the DMA controller
 - `drivers/interrupt_controller`: interrupt controller of the peripherals
 - `drivers/pinctrl`: pin controller
 - `drivers/spi`: SPI controller

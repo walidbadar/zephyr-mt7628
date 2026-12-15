@@ -19,6 +19,8 @@
 #define MT7628_AGPIO_CFG_EPHY_GPIO_AIO_EN GENMASK(20, 17)
 /* EPHY P0 disabled */
 #define MT7628_AGPIO_CFG_EPHY_P0_DIS      BIT(16)
+/* I2S SDI, SDO, WS and CLK pads in digital mode */
+#define MT7628_AGPIO_CFG_I2S_AIO_EN       GENMASK(3, 0)
 
 #define MT7628_PINMUX_FIELD(mux, name)                                                             \
 	(((mux) >> MT7628_PINMUX_##name##_POS) & MT7628_PINMUX_##name##_MASK)
@@ -59,6 +61,9 @@ static int mt7628_pinctrl_set_agpio(pinctrl_soc_pin_t mux)
 		break;
 	case MT7628_AGPIO_EPHY_P0_DISABLE:
 		val |= MT7628_AGPIO_CFG_EPHY_P0_DIS;
+		break;
+	case MT7628_AGPIO_I2S_DIGITAL:
+		val |= MT7628_AGPIO_CFG_I2S_AIO_EN;
 		break;
 	default:
 		return -EINVAL;

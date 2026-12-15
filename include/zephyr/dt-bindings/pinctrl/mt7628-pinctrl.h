@@ -60,6 +60,8 @@
 #define MT7628_AGPIO_EPHY_P0_ENABLE     3
 /** @brief AGPIO operation: disable EPHY P0. */
 #define MT7628_AGPIO_EPHY_P0_DISABLE    4
+/** @brief AGPIO operation: switch the I2S pads to digital. */
+#define MT7628_AGPIO_I2S_DIGITAL         5
 
 /**
  * @brief Encode a pinmux entry.
@@ -101,7 +103,8 @@
 
 /* --- I2S: GPIO 0-3 --- */
 /** @brief I2S SDI, SDO, WS and CLK on GPIO 0 to 3. */
-#define MT7628_I2S_I2S MT7628_GPIO1(6, 0x3, 0)
+#define MT7628_I2S_I2S                                                                             \
+	MT7628_PINMUX(MT7628_GPIO1_MODE, 6, 0x3, 0, MT7628_AGPIO_I2S_DIGITAL)
 /** @brief GPIO function on the pins of the I2S group. */
 #define MT7628_I2S_GPIO MT7628_GPIO1(6, 0x3, 1)
 

@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if I2S
+
+config I2S_MT7628
+	bool "MediaTek MT7628 I2S driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_I2S_ENABLED
+	select DMA
+	select PINCTRL
+	help
+	  Enable the I2S driver for MediaTek MT7628. Only transmission is
+	  supported.
+
+config I2S_MT7628_TX_BLOCK_COUNT
+	int "Blocks in the transmit queue"
+	default 4
+	depends on I2S_MT7628
+
+endif # I2S

@@ -36,6 +36,12 @@
 			clock-frequency = <193333333>;
 			#clock-cells = <0>;
 		};
+
+		pll_clk: pll-clock {
+			compatible = "fixed-clock";
+			clock-frequency = <DT_FREQ_M(480)>;
+			#clock-cells = <0>;
+		};
 	};
 
 	soc {
@@ -89,6 +95,16 @@
 					ngpios = <15>;
 					status = "disabled";
 				};
+			};
+
+			i2s0: i2s@a00 {
+				compatible = "mediatek,mt7628-i2s";
+				reg = <0xa00 0x100>, <0x30 0x4>, <0x34 0x4>;
+				reg-names = "i2s", "clkcfg1", "rstctl";
+				clocks = <&pll_clk>;
+				dmas = <&gdma 4 2>;
+				dma-names = "tx";
+				status = "disabled";
 			};
 
 			spi0: spi@b00 {
