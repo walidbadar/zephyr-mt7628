@@ -6,20 +6,7 @@ description: |
 
   The GPIO block has one register of each kind per bank of 32 pins. A bank
   is a child of the node that holds the register block, and its 'reg' is
-  the index of the bank:
-
-    gpio@600 {
-      reg = <0x600 0x100>;
-      #address-cells = <1>;
-      #size-cells = <0>;
-
-      gpio0: gpio@0 {
-        compatible = "mediatek,mt7628-gpio";
-        reg = <0>;
-        gpio-controller;
-        #gpio-cells = <2>;
-      };
-    };
+  the index of the bank.
 
   A pin is driven by the GPIO block only while the pin controller selects
   the GPIO function for its group. The pins have no configurable pull
@@ -39,3 +26,18 @@ properties:
 gpio-cells:
   - pin
   - flags
+
+examples:
+  - |
+    gpio@600 {
+      reg = <0x600 0x100>;
+      #address-cells = <1>;
+      #size-cells = <0>;
+
+      gpio0: gpio@0 {
+        compatible = "mediatek,mt7628-gpio";
+        reg = <0>;
+        gpio-controller;
+        #gpio-cells = <2>;
+      };
+    };

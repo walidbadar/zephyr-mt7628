@@ -19,17 +19,7 @@ description: |
 
   A pin configuration state is a child node of the pin controller. Its
   child nodes hold a 'pinmux' array of MT7628_<GROUP>_<FUNCTION> entries
-  from <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>:
-
-    #include <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>
-
-    &pinctrl {
-      uart1_default: uart1_default {
-        group1 {
-          pinmux = <MT7628_UART1_UART>;
-        };
-      };
-    };
+  from <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>.
 
 compatible: "mediatek,mt7628-pinctrl"
 
@@ -61,3 +51,15 @@ child-binding:
         description: |
           Groups and the function selected on each, encoded with the
           MT7628_<GROUP>_<FUNCTION> macros.
+
+examples:
+  - |
+    #include <zephyr/dt-bindings/pinctrl/mt7628-pinctrl.h>
+
+    &pinctrl {
+      uart1_default: uart1_default {
+        group1 {
+          pinmux = <MT7628_UART1_UART>;
+        };
+      };
+    };
