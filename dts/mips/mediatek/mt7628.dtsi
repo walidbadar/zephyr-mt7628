@@ -124,6 +124,17 @@
 				status = "disabled";
 			};
 
+			gdma: dma@2800 {
+				compatible = "mediatek,mt7628-gdma";
+				reg = <0x2800 0x800>, <0x30 0x4>, <0x34 0x4>;
+				reg-names = "gdma", "clkcfg1", "rstctl";
+				interrupt-parent = <&intc>;
+				interrupts = <7>;
+				dma-channels = <16>;
+				#dma-cells = <2>;
+				status = "disabled";
+			};
+
 			ethernet: ethernet@100000 {
 				compatible = "mediatek,mt7628-eth";
 				reg = <0x100000 0x10000>, <0x110000 0x8000>, <0x34 0x4>;

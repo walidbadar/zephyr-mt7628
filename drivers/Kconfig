@@ -4,6 +4,7 @@
 menu "Device Drivers"
 
 rsource "cache/Kconfig"
+rsource "dma/Kconfig"
 rsource "ethernet/Kconfig"
 rsource "gpio/Kconfig"
 rsource "interrupt_controller/Kconfig"

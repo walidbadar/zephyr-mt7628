@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+if DMA
+
+config DMA_MT7628
+	bool "MediaTek MT7628 GDMA driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_GDMA_ENABLED
+	depends on INTC_MT7628
+	help
+	  Enable the driver for the generic DMA controller of MediaTek MT7628.
+
+endif # DMA

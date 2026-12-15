@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 generic DMA controller (GDMA).
+
+  A client names a free channel and the DMA request of its peripheral.
+
+compatible: "mediatek,mt7628-gdma"
+
+include: [dma-controller.yaml, base.yaml]
+
+properties:
+  reg:
+    required: true
+    description: |
+      The controller, and the CLKCFG1 and RSTCTRL registers of the system
+      controller.
+
+  reg-names:
+    required: true
+
+  interrupts:
+    required: true
+
+  dma-channels:
+    required: true
+
+  "#dma-cells":
+    const: 2
+
+dma-cells:
+  - channel
+  - slot
+
+examples:
+  - |
+    gdma: dma@2800 {
+      compatible = "mediatek,mt7628-gdma";
+      reg = <0x2800 0x800>, <0x30 0x4>, <0x34 0x4>;
+      reg-names = "gdma", "clkcfg1", "rstctl";
+      interrupt-parent = <&intc>;
+      interrupts = <7>;
+      dma-channels = <16>;
+      #dma-cells = <2>;
+    };
