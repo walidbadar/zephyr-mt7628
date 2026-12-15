@@ -31,6 +31,8 @@
 #define HIF_INT_ENABLE      0x4204
 #define HIF_INT_RX_DONE(n)  BIT(n)
 #define HIF_INT_RX_ALL      GENMASK(1, 0)
+/* An event of the MAC, such as a beacon time */
+#define HIF_INT_MAC_EVENT   BIT(27)
 #define HIF_DMA_CFG         0x4208
 #define HIF_DMA_TX_EN       BIT(0)
 #define HIF_DMA_TX_BUSY     BIT(1)
@@ -138,9 +140,16 @@
 #define ARB_CTRL         0x21480
 #define ARB_CTRL_TX_HALT BIT(8)
 #define ARB_CTRL_RX_HALT BIT(9)
+/* How the beacon queue works, and what goes first at a beacon time */
+#define ARB_CTRL_BEACON_MODE        GENMASK(1, 0)
+#define ARB_CTRL_BEACON_MODE_AP     1
+#define ARB_CTRL_TBTT_BEACON_FIRST  BIT(30)
+#define ARB_CTRL_TBTT_BCAST_FIRST   BIT(31)
 #define ARB_TX_ENABLE    0x21500
 #define ARB_TX_DISABLE   0x21510
 #define ARB_TX_DATA      0xf3def
+#define ARB_BEACON_START      0x21518
+#define ARB_BEACON_START_BSS0 BIT(0)
 
 /* MAC transmit */
 #define TMAC_CTRL            0x21600
@@ -211,6 +220,16 @@
 #define RXDMA_FRAME_DEST_HOST 0xc0000000
 #define RXDMA_VEC_DEST        0x21c7c
 /* Transmit status reports are batched: up to 31 of them or 32 us */
+/* Moves the frames of a transmit queue to another place of the packet buffer */
+#define TXDMA_MOVE            0x21c08
+#define TXDMA_MOVE_QUEUE      GENMASK(20, 16)
+#define TXDMA_MOVE_TO_PORT    GENMASK(23, 22)
+#define TXDMA_MOVE_TO_QUEUE   GENMASK(28, 24)
+#define TXDMA_MOVE_BY_BSS     BIT(29)
+#define TXDMA_MOVE_BUSY       BIT(31)
+/* Port and queue of the free pages */
+#define PSE_PORT_FREE         3
+#define PSE_QUEUE_FREE        8
 #define TXDMA_STATUS_MCU      0x21c80
 #define TXDMA_STATUS_HOST     0x21c84
 #define TXDMA_STATUS_QUEUES   GENMASK(6, 0)
@@ -288,6 +307,19 @@
 #define LPON_BSS_MODE_MASK   GENMASK(31, 29)
 #define LPON_SUB_BEACON      0x240a0
 #define LPON_SUB_BEACON_TIME GENMASK(19, 0)
+/* Time before a beacon time at which the host is told, in units of 64 us */
+#define LPON_PRE_TBTT        0x24030
+/* Beacon period in units of 1024 us */
+#define LPON_TBTT            0x24034
+#define LPON_TBTT_PERIOD     GENMASK(15, 0)
+#define LPON_TBTT_ENABLE     BIT(31)
+#define LPON_TBTT_TIMER      0x2405c
+#define LPON_TBTT_TIMER_START 0x99
+
+/* Events of the MAC behind HIF_INT_MAC_EVENT */
+#define MAC_INT_STATUS   0x24454
+#define MAC_INT_ENABLE   0x24458
+#define MAC_INT_PRE_TBTT BIT(31)
 
 /* Registers behind the window */
 /* Descriptor words 1 to 5 the chip uses for frames it sends by itself */
@@ -306,6 +338,7 @@
 
 #define TX_RING_VOICE 3
 #define TX_RING_MCU  5
+#define TX_RING_BEACON 7
 #define RX_RING_DATA 0
 #define RX_RING_MCU  1
 #define RX_RINGS     2
@@ -366,6 +399,7 @@
 #define TXD2_FIXED_RATE     BIT(31)
 #define TXD3_ATTEMPTS       GENMASK(15, 11)
 #define TXD3_ATTEMPTS_MAX   15
+#define TXD3_ATTEMPTS_BEACON 31
 #define TXD3_PN_VALID       BIT(30)
 #define TXD5_PN_HIGH        GENMASK(31, 16)
 #define TXD5_SW_POWER_SAVE  BIT(13)
@@ -386,6 +420,8 @@
 #define DOT11_FC_DISASSOC     0x28
 #define DOT11_FC_AUTH         0x2c
 #define DOT11_FC_DEAUTH       0x30
+#define DOT11_FC_REASSOC_REQ  0x08
+#define DOT11_FC_PS_POLL      0x29
 #define DOT11_FC_SUBTYPE      GENMASK(7, 4)
 #define DOT11_FC_TYPE         GENMASK(3, 2)
 #define DOT11_TYPE_DATA       2
@@ -396,6 +432,8 @@
 /* Second byte of the frame control field */
 #define DOT11_FC_TO_AP        BIT(0)
 #define DOT11_FC_FROM_AP      BIT(1)
+#define DOT11_FC_POWER_SAVE   BIT(4)
+#define DOT11_FC_MORE_DATA    BIT(5)
 #define DOT11_FC_PROTECTED    BIT(6)
 #define DOT11_ADDR1           4
 #define DOT11_HDR_SIZE        24
@@ -409,6 +447,17 @@
 #define DOT11_AUTH_REPLY      2
 #define DOT11_STATUS_OK       0
 #define DOT11_REASON_LEAVING  3
+#define DOT11_REASON_INACTIVE  4
+#define DOT11_REASON_NOT_JOINED 7
+#define DOT11_STATUS_AUTH_UNSUPPORTED 13
+#define DOT11_STATUS_AP_FULL  17
+/* A PS-Poll frame: frame control, association ID, network, sender */
+#define DOT11_PS_POLL_SIZE    16
+#define DOT11_PS_POLL_SENDER  10
+/* The two highest bits of an association ID are always set */
+#define DOT11_AID_FLAGS       0xc000
+/* A request to join again names the current access point before its elements */
+#define DOT11_REASSOC_AP_SIZE 6
 #define DOT11_BEACON_IES      36
 #define DOT11_SSID_MAX        32
 
@@ -417,6 +466,8 @@
 #define DOT11_IE_SSID      0
 #define DOT11_IE_RATES     1
 #define DOT11_IE_CHANNEL   3
+#define DOT11_IE_TIM       5
+#define DOT11_IE_ERP       42
 #define DOT11_IE_RSN       48
 #define DOT11_IE_EXT_RATES 50
 #define DOT11_IE_VENDOR    221
@@ -447,6 +498,8 @@
 /* Rates in units of 500 kbit/s */
 #define DOT11_RATES     {2, 4, 11, 22, 12, 18, 24, 36}
 #define DOT11_EXT_RATES {48, 72, 96, 108}
+/* As an access point: the 802.11b rates are the ones every station must support */
+#define DOT11_AP_RATES  {0x82, 0x84, 0x8b, 0x96, 12, 18, 24, 36}
 
 /* MCU message header fields */
 #define MSG_ROM_HDR_SIZE 12
@@ -541,6 +594,25 @@
 #define LINK_CHECK_PERIOD       K_SECONDS(1)
 #define LINK_BEACON_TIMEOUT_MS  5000
 #define STATE_TIMEOUT_US     500000
+
+/* Access point */
+#define AP_DEFAULT_CHANNEL    6
+/* In units of 1024 us */
+#define AP_BEACON_INTERVAL    100
+/* The beacon is written 5 ms before its time */
+#define AP_PRE_TBTT           (5000 / 64)
+#define AP_BEACON_TX_DESCS    4
+#define AP_BEACON_BUF_SIZE    512
+/* Frames to all stations follow the beacon that announces them */
+#define AP_GROUP_DELAY        K_MSEC(8)
+/* First station entry of the stations of the access point */
+#define AP_STA_FIRST          1
+/* Frames kept for a sleeping station, and for all stations while one sleeps */
+#define AP_QUEUE_MAX          8
+/* Beacons between two checks of the stations */
+#define AP_CHECK_BEACONS      64
+#define AP_JOIN_TIMEOUT_MS    10000
+#define AP_IDLE_TIMEOUT_MS    300000
 
 /* Pages of 128 bytes that each transmit queue may hold */
 #define PAGES_FRAME  32

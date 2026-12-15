@@ -21,8 +21,8 @@ support package.
 - `drivers/spi`: SPI controller
 - `drivers/ethernet`: frame engine Ethernet driver, with the MDIO bus in
   `mdio` and the embedded PHYs in `phy`
-- `drivers/wifi`: Wi-Fi radio bring-up (firmware and calibration data only,
-  no network interface yet)
+- `drivers/wifi`: Wi-Fi radio, as a station (open or WPA2 with the
+  supplicant) or an open access point
 
 ## Build
 

@@ -15,4 +15,23 @@ config WIFI_MT7628
 	  Enable the driver for the 2.4 GHz radio of MediaTek MT7628. The
 	  radio firmware is read from zephyr/blobs/wifi in this module.
 
+if WIFI_MT7628
+
+config WIFI_MT7628_AP
+	bool "Access point interface"
+	default y if WIFI_USAGE_MODE_AP || WIFI_USAGE_MODE_STA_AP
+	select WIFI_NM
+	help
+	  Add a second interface that works as an open access point. It
+	  shares the radio with the station interface: only one of them is
+	  in use at a time.
+
+config WIFI_MT7628_AP_MAX_STATIONS
+	int "Stations of the access point"
+	default 4
+	range 1 7
+	depends on WIFI_MT7628_AP
+
+endif # WIFI_MT7628
+
 endif # WIFI
