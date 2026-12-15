@@ -32,6 +32,8 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(wifi_mt7628, CONFIG_WIFI_LOG_LEVEL);
 
+#define MT_EVENT_MIN_SIZE offsetof(struct wifi_mt7628_event, ext_id)
+
 struct wifi_mt7628_cal_span {
 	uint16_t first;
 	uint16_t count;
@@ -53,7 +55,7 @@ struct wifi_mt7628_msg_hdr {
 	uint8_t mode;
 	uint8_t seq;
 	uint8_t reserved0;
-	/* An extended command travels under CMD_EXTENDED with its own ID here */
+	/* An extended command travels under MT_CMD_EXTENDED with its own ID here */
 	uint8_t ext_cmd;
 	uint8_t reserved1;
 	uint8_t ext_ack;
@@ -71,8 +73,6 @@ struct wifi_mt7628_event {
 	uint8_t reserved1[3];
 	uint32_t status;
 } __packed;
-
-#define EVENT_MIN_SIZE offsetof(struct wifi_mt7628_event, ext_id)
 
 struct wifi_mt7628_fw_trailer {
 	char version[10];
@@ -101,7 +101,7 @@ struct wifi_mt7628_cal_req {
 	uint8_t mode;
 	uint8_t last_entry;
 	uint8_t reserved[2];
-	struct wifi_mt7628_cal_entry entries[CAL_MSG_ENTRIES];
+	struct wifi_mt7628_cal_entry entries[MT_CAL_MSG_ENTRIES];
 } __packed;
 
 struct wifi_mt7628_channel_req {
@@ -122,10 +122,10 @@ struct wifi_mt7628_power_req {
 	uint8_t tssi;
 	uint8_t temp_comp;
 	uint8_t target_power[2];
-	uint8_t rate_delta[CAL_RATE_PWR_LEN];
+	uint8_t rate_delta[MT_CAL_RATE_PWR_LEN];
 	uint8_t bw40_delta;
-	uint8_t channel_delta[2][CAL_CHAN_DELTA_LEN];
-	uint8_t temp_steps[CAL_TEMP_STEPS_LEN];
+	uint8_t channel_delta[2][MT_CAL_CHAN_DELTA_LEN];
+	uint8_t temp_steps[MT_CAL_TEMP_STEPS_LEN];
 	uint8_t reserved;
 } __packed;
 
@@ -137,10 +137,10 @@ struct wifi_mt7628_probe_req {
 	uint8_t sender[6];
 	uint8_t bssid[6];
 	uint8_t sequence[2];
-	uint8_t ssid_ie[DOT11_IE_HDR_SIZE];
-	uint8_t rates_ie[DOT11_IE_HDR_SIZE];
+	uint8_t ssid_ie[MT_DOT11_IE_HDR_SIZE];
+	uint8_t rates_ie[MT_DOT11_IE_HDR_SIZE];
 	uint8_t rates[8];
-	uint8_t ext_rates_ie[DOT11_IE_HDR_SIZE];
+	uint8_t ext_rates_ie[MT_DOT11_IE_HDR_SIZE];
 	uint8_t ext_rates[4];
 } __packed;
 
@@ -167,7 +167,7 @@ struct wifi_mt7628_assoc_req {
 	uint16_t capability;
 	uint16_t listen_interval;
 	/* Network name, rates, extended rates and what the supplicant adds */
-	uint8_t ies[3 * DOT11_IE_HDR_SIZE + DOT11_SSID_MAX + 8 + 4 + ASSOC_EXTRA_IES_MAX];
+	uint8_t ies[3 * MT_DOT11_IE_HDR_SIZE + MT_DOT11_SSID_MAX + 8 + 4 + MT_ASSOC_EXTRA_IES_MAX];
 } __packed;
 
 struct wifi_mt7628_assoc_resp {
@@ -189,22 +189,22 @@ struct wifi_mt7628_llc_snap {
 } __packed;
 
 enum wifi_mt7628_link_state {
-	LINK_IDLE,
+	MT_LINK_IDLE,
 	/* Scanning for the network to join */
-	LINK_SEARCHING,
-	LINK_AUTHENTICATING,
-	LINK_ASSOCIATING,
-	LINK_CONNECTED,
+	MT_LINK_SEARCHING,
+	MT_LINK_AUTHENTICATING,
+	MT_LINK_ASSOCIATING,
+	MT_LINK_CONNECTED,
 };
 
 /* What the link work has to react to; a timer when nothing else happened */
 enum wifi_mt7628_link_event {
-	LINK_EVENT_TIMER,
-	LINK_EVENT_AUTH_OK,
-	LINK_EVENT_ASSOC_OK,
-	LINK_EVENT_REFUSED,
-	LINK_EVENT_AP_LEFT,
-	LINK_EVENT_DISCONNECT,
+	MT_LINK_EVENT_TIMER,
+	MT_LINK_EVENT_AUTH_OK,
+	MT_LINK_EVENT_ASSOC_OK,
+	MT_LINK_EVENT_REFUSED,
+	MT_LINK_EVENT_AP_LEFT,
+	MT_LINK_EVENT_DISCONNECT,
 };
 
 /* What the supplicant wants to know about a network beyond a scan result */
@@ -212,7 +212,7 @@ struct wifi_mt7628_scan_extra {
 	uint16_t beacon_interval;
 	uint16_t capability;
 	uint16_t ies_len;
-	uint8_t ies[SCAN_IES_MAX];
+	uint8_t ies[MT_SCAN_IES_MAX];
 };
 
 #ifdef CONFIG_WIFI_MT7628_AP
@@ -235,7 +235,7 @@ struct wifi_mt7628_ap {
 	/* Guards the stations and the queues */
 	struct k_mutex lock;
 	bool enabled;
-	uint8_t ssid[DOT11_SSID_MAX];
+	uint8_t ssid[MT_DOT11_SSID_MAX];
 	uint8_t ssid_len;
 	uint8_t channel;
 	struct wifi_mt7628_ap_sta stations[CONFIG_WIFI_MT7628_AP_MAX_STATIONS];
@@ -264,11 +264,11 @@ struct wifi_mt7628_config {
 };
 
 struct wifi_mt7628_data {
-	struct wifi_mt7628_rx_ring rx[RX_RINGS];
+	struct wifi_mt7628_rx_ring rx[MT_RX_RINGS];
 	struct k_sem rx_pending;
 	struct k_sem mcu_reply;
 	struct k_thread rx_thread;
-	K_KERNEL_STACK_MEMBER(rx_stack, RX_STACK_SIZE);
+	K_KERNEL_STACK_MEMBER(rx_stack, MT_RX_STACK_SIZE);
 	struct k_mutex tx_lock;
 	uint16_t mcu_tx_next;
 	uint16_t data_tx_next;
@@ -279,7 +279,7 @@ struct wifi_mt7628_data {
 	bool fw_up;
 	bool started;
 	uint8_t streams;
-	uint8_t cal[CAL_SIZE];
+	uint8_t cal[MT_CAL_SIZE];
 	uint8_t mac_addr[6];
 	const struct device *dev;
 	struct net_if *iface;
@@ -289,7 +289,7 @@ struct wifi_mt7628_data {
 	bool scan_active;
 	uint8_t scan_channel;
 	uint8_t scan_count;
-	struct wifi_scan_result scan_results[SCAN_MAX_NETWORKS];
+	struct wifi_scan_result scan_results[MT_SCAN_MAX_NETWORKS];
 	/* Channel the radio returns to after a scan */
 	uint8_t channel;
 	struct k_work_delayable link_work;
@@ -313,9 +313,9 @@ struct wifi_mt7628_data {
 	/* Set while the supplicant manages the interface */
 	struct zep_drv_if_ctx *supp_ctx;
 	struct zep_wpa_supp_dev_callbk_fns supp_cb;
-	struct wifi_mt7628_scan_extra scan_extra[SCAN_MAX_NETWORKS];
+	struct wifi_mt7628_scan_extra scan_extra[MT_SCAN_MAX_NETWORKS];
 	/* A scan result in the layout of the supplicant, followed by its elements */
-	uint8_t supp_scan_res[sizeof(struct wpa_scan_res) + SCAN_IES_MAX] __aligned(8);
+	uint8_t supp_scan_res[sizeof(struct wpa_scan_res) + MT_SCAN_IES_MAX] __aligned(8);
 #endif
 };
 
@@ -351,23 +351,23 @@ static const struct wifi_mt7628_cal_span wifi_mt7628_cal_spans[] = {
 
 /* Pages of 128 bytes that each transmit queue may hold */
 static const uint8_t wifi_mt7628_queue_pages[] = {
-	[0] = PAGES_FRAME, [1] = PAGES_FRAME, [2] = PAGES_FRAME,  [3] = PAGES_FRAME,
-	[4] = PAGES_FRAME, [5] = PAGES_FRAME, [7] = PAGES_BEACON, [8] = PAGES_MCAST,
+	[0] = MT_PAGES_FRAME, [1] = MT_PAGES_FRAME, [2] = MT_PAGES_FRAME,  [3] = MT_PAGES_FRAME,
+	[4] = MT_PAGES_FRAME, [5] = MT_PAGES_FRAME, [7] = MT_PAGES_BEACON, [8] = MT_PAGES_MCAST,
 };
 
 /* The DMA engine owns these; the CPU only uses their uncached alias. */
-static struct wifi_mt7628_desc mcu_tx_descs[MCU_TX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static struct wifi_mt7628_desc mcu_rx_descs[MCU_RX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static struct wifi_mt7628_desc data_rx_descs[DATA_RX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static struct wifi_mt7628_desc data_tx_descs[DATA_TX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static uint8_t mcu_tx_msg[MSG_MAX] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static uint8_t data_tx_bufs[DATA_TX_DESCS * TX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static uint8_t mcu_rx_bufs[MCU_RX_DESCS * RX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
-static uint8_t data_rx_bufs[DATA_RX_DESCS * RX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static struct wifi_mt7628_desc mcu_tx_descs[MT_MCU_TX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static struct wifi_mt7628_desc mcu_rx_descs[MT_MCU_RX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static struct wifi_mt7628_desc data_rx_descs[MT_DATA_RX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static struct wifi_mt7628_desc data_tx_descs[MT_DATA_TX_DESCS] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static uint8_t mcu_tx_msg[MT_MSG_MAX] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static uint8_t data_tx_bufs[MT_DATA_TX_DESCS * MT_TX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static uint8_t mcu_rx_bufs[MT_MCU_RX_DESCS * MT_RX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static uint8_t data_rx_bufs[MT_DATA_RX_DESCS * MT_RX_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
 #ifdef CONFIG_WIFI_MT7628_AP
-static struct wifi_mt7628_desc beacon_tx_descs[AP_BEACON_TX_DESCS]
+static struct wifi_mt7628_desc beacon_tx_descs[MT_AP_BEACON_TX_DESCS]
 	__aligned(CONFIG_DCACHE_LINE_SIZE);
-static uint8_t beacon_tx_buf[AP_BEACON_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
+static uint8_t beacon_tx_buf[MT_AP_BEACON_BUF_SIZE] __aligned(CONFIG_DCACHE_LINE_SIZE);
 #endif
 
 static void *wifi_mt7628_uncached(void *ptr, size_t size)
@@ -381,13 +381,13 @@ static mem_addr_t wifi_mt7628_addr(const struct device *dev, uint32_t reg)
 {
 	const struct wifi_mt7628_config *cfg = dev->config;
 
-	if (reg < DIRECT_LIMIT) {
+	if (reg < MT_DIRECT_LIMIT) {
 		return cfg->base + reg;
 	}
 
-	sys_write32(ROUND_DOWN(reg, WINDOW_SIZE), cfg->base + WINDOW_SELECT);
+	sys_write32(ROUND_DOWN(reg, MT_WINDOW_SIZE), cfg->base + MT_WINDOW_SELECT);
 
-	return cfg->base + WINDOW_START + reg % WINDOW_SIZE;
+	return cfg->base + MT_WINDOW_START + reg % MT_WINDOW_SIZE;
 }
 
 static uint32_t wifi_mt7628_read(const struct device *dev, uint32_t reg)
@@ -420,20 +420,20 @@ static void wifi_mt7628_rx_ring_setup(const struct device *dev, uint8_t ring,
 	struct wifi_mt7628_rx_ring *rx = &data->rx[ring];
 
 	rx->desc = wifi_mt7628_uncached(descs, count * sizeof(*descs));
-	rx->bufs = wifi_mt7628_uncached(bufs, count * RX_BUF_SIZE);
+	rx->bufs = wifi_mt7628_uncached(bufs, count * MT_RX_BUF_SIZE);
 	rx->count = count;
 	rx->next = 0U;
 
 	for (uint16_t i = 0U; i < count; i++) {
 		rx->desc[i] = (struct wifi_mt7628_desc){
-			.buf = PHYS_ADDR(&rx->bufs[i * RX_BUF_SIZE]),
-			.ctrl = FIELD_PREP(DESC_LEN, RX_BUF_SIZE),
+			.buf = PHYS_ADDR(&rx->bufs[i * MT_RX_BUF_SIZE]),
+			.ctrl = FIELD_PREP(MT_DESC_LEN, MT_RX_BUF_SIZE),
 		};
 	}
 
-	wifi_mt7628_write(dev, HIF_RX_RING(ring) + RING_BASE, PHYS_ADDR(rx->desc));
-	wifi_mt7628_write(dev, HIF_RX_RING(ring) + RING_COUNT, count);
-	wifi_mt7628_write(dev, HIF_RX_RING(ring) + RING_CPU_IDX, count - 1U);
+	wifi_mt7628_write(dev, MT_HIF_RX_RING(ring) + MT_RING_BASE, PHYS_ADDR(rx->desc));
+	wifi_mt7628_write(dev, MT_HIF_RX_RING(ring) + MT_RING_COUNT, count);
+	wifi_mt7628_write(dev, MT_HIF_RX_RING(ring) + MT_RING_CPU_IDX, count - 1U);
 }
 
 /* Tell from an RSN element how a network authenticates its stations. */
@@ -443,33 +443,33 @@ static void wifi_mt7628_scan_parse_rsn(struct wifi_scan_result *entry, const uin
 	bool eap = false;
 	bool sae = false;
 	bool psk_sha256 = false;
-	size_t ofs = RSN_PAIRWISE_COUNT;
+	size_t ofs = MT_RSN_PAIRWISE_COUNT;
 	uint16_t count;
 	uint16_t caps;
 
 	entry->security = WIFI_SECURITY_TYPE_PSK;
 
-	ofs += RSN_COUNT_SIZE + sys_get_le16(&rsn[ofs]) * RSN_SUITE_SIZE;
-	if (len < ofs + RSN_COUNT_SIZE) {
+	ofs += MT_RSN_COUNT_SIZE + sys_get_le16(&rsn[ofs]) * MT_RSN_SUITE_SIZE;
+	if (len < ofs + MT_RSN_COUNT_SIZE) {
 		return;
 	}
 
 	count = sys_get_le16(&rsn[ofs]);
-	ofs += RSN_COUNT_SIZE;
-	if (len < ofs + count * RSN_SUITE_SIZE) {
+	ofs += MT_RSN_COUNT_SIZE;
+	if (len < ofs + count * MT_RSN_SUITE_SIZE) {
 		return;
 	}
 
 	for (uint16_t i = 0U; i < count; i++) {
-		switch (rsn[ofs + i * RSN_SUITE_SIZE + RSN_SUITE_TYPE]) {
-		case RSN_AKM_EAP:
-		case RSN_AKM_EAP_SHA256:
+		switch (rsn[ofs + i * MT_RSN_SUITE_SIZE + MT_RSN_SUITE_TYPE]) {
+		case MT_RSN_AKM_EAP:
+		case MT_RSN_AKM_EAP_SHA256:
 			eap = true;
 			break;
-		case RSN_AKM_SAE:
+		case MT_RSN_AKM_SAE:
 			sae = true;
 			break;
-		case RSN_AKM_PSK_SHA256:
+		case MT_RSN_AKM_PSK_SHA256:
 			psk_sha256 = true;
 			break;
 		default:
@@ -485,15 +485,15 @@ static void wifi_mt7628_scan_parse_rsn(struct wifi_scan_result *entry, const uin
 		entry->security = WIFI_SECURITY_TYPE_PSK_SHA256;
 	}
 
-	ofs += count * RSN_SUITE_SIZE;
+	ofs += count * MT_RSN_SUITE_SIZE;
 	if (len < ofs + sizeof(caps)) {
 		return;
 	}
 
 	caps = sys_get_le16(&rsn[ofs]);
-	if ((caps & RSN_CAP_MFP_REQUIRED) != 0U) {
+	if ((caps & MT_RSN_CAP_MFP_REQUIRED) != 0U) {
 		entry->mfp = WIFI_MFP_REQUIRED;
-	} else if ((caps & RSN_CAP_MFP_CAPABLE) != 0U) {
+	} else if ((caps & MT_RSN_CAP_MFP_CAPABLE) != 0U) {
 		entry->mfp = WIFI_MFP_OPTIONAL;
 	}
 }
@@ -502,34 +502,34 @@ static void wifi_mt7628_scan_parse_rsn(struct wifi_scan_result *entry, const uin
 static void wifi_mt7628_scan_parse_ies(struct wifi_scan_result *entry, const uint8_t *ies,
 				       size_t len)
 {
-	static const uint8_t wpa_oui_type[] = WPA_IE_OUI_TYPE;
+	static const uint8_t wpa_oui_type[] = MT_WPA_IE_OUI_TYPE;
 	const uint8_t *rsn = NULL;
 	size_t rsn_len = 0U;
 	bool wpa = false;
 
-	while (len >= DOT11_IE_HDR_SIZE && len >= DOT11_IE_HDR_SIZE + ies[1]) {
-		const uint8_t *body = &ies[DOT11_IE_HDR_SIZE];
+	while (len >= MT_DOT11_IE_HDR_SIZE && len >= MT_DOT11_IE_HDR_SIZE + ies[1]) {
+		const uint8_t *body = &ies[MT_DOT11_IE_HDR_SIZE];
 		size_t body_len = ies[1];
 
 		switch (ies[0]) {
-		case DOT11_IE_SSID:
-			if (body_len <= DOT11_SSID_MAX) {
+		case MT_DOT11_IE_SSID:
+			if (body_len <= MT_DOT11_SSID_MAX) {
 				memcpy(entry->ssid, body, body_len);
 				entry->ssid_length = body_len;
 			}
 			break;
-		case DOT11_IE_CHANNEL:
+		case MT_DOT11_IE_CHANNEL:
 			if (body_len == 1U) {
 				entry->channel = body[0];
 			}
 			break;
-		case DOT11_IE_RSN:
-			if (body_len >= RSN_MIN_SIZE) {
+		case MT_DOT11_IE_RSN:
+			if (body_len >= MT_RSN_MIN_SIZE) {
 				rsn = body;
 				rsn_len = body_len;
 			}
 			break;
-		case DOT11_IE_VENDOR:
+		case MT_DOT11_IE_VENDOR:
 			if (body_len < sizeof(wpa_oui_type)) {
 				break;
 			}
@@ -542,8 +542,8 @@ static void wifi_mt7628_scan_parse_ies(struct wifi_scan_result *entry, const uin
 			break;
 		}
 
-		ies += DOT11_IE_HDR_SIZE + body_len;
-		len -= DOT11_IE_HDR_SIZE + body_len;
+		ies += MT_DOT11_IE_HDR_SIZE + body_len;
+		len -= MT_DOT11_IE_HDR_SIZE + body_len;
 	}
 
 	if (rsn != NULL) {
@@ -572,7 +572,7 @@ static void wifi_mt7628_scan_record(const struct device *dev, const uint8_t *fra
 				    uint8_t channel, int8_t rssi)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	const uint8_t *bssid = &frame[DOT11_ADDR3];
+	const uint8_t *bssid = &frame[MT_DOT11_ADDR3];
 	struct wifi_scan_result *entry = wifi_mt7628_scan_find(dev, bssid);
 
 	if (entry != NULL && rssi <= entry->rssi) {
@@ -580,7 +580,7 @@ static void wifi_mt7628_scan_record(const struct device *dev, const uint8_t *fra
 	}
 
 	if (entry == NULL) {
-		if (data->scan_count == SCAN_MAX_NETWORKS) {
+		if (data->scan_count == MT_SCAN_MAX_NETWORKS) {
 			return;
 		}
 
@@ -596,11 +596,11 @@ static void wifi_mt7628_scan_record(const struct device *dev, const uint8_t *fra
 	};
 	memcpy(entry->mac, bssid, WIFI_MAC_ADDR_LEN);
 
-	if ((frame[DOT11_CAPABILITY] & DOT11_CAP_PRIVACY) != 0U) {
+	if ((frame[MT_DOT11_CAPABILITY] & MT_DOT11_CAP_PRIVACY) != 0U) {
 		entry->security = WIFI_SECURITY_TYPE_WEP;
 	}
 
-	wifi_mt7628_scan_parse_ies(entry, &frame[DOT11_BEACON_IES], len - DOT11_BEACON_IES);
+	wifi_mt7628_scan_parse_ies(entry, &frame[MT_DOT11_BEACON_IES], len - MT_DOT11_BEACON_IES);
 
 #ifdef CONFIG_WIFI_NM_WPA_SUPPLICANT
 	wifi_mt7628_supp_scan_record(dev, entry - data->scan_results, frame, len);
@@ -611,11 +611,11 @@ static void wifi_mt7628_scan_record(const struct device *dev, const uint8_t *fra
 static int8_t wifi_mt7628_rx_rssi(const struct device *dev, const uint8_t *phy_group)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	uint32_t word = sys_get_le32(&phy_group[RX_PHY_RSSI_WORD * 4U]);
-	int8_t rssi = (int8_t)FIELD_GET(RX_PHY_RSSI_0, word);
+	uint32_t word = sys_get_le32(&phy_group[MT_RX_PHY_RSSI_WORD * 4U]);
+	int8_t rssi = (int8_t)FIELD_GET(MT_RX_PHY_RSSI_0, word);
 
 	if (data->streams > 1U) {
-		rssi = MAX(rssi, (int8_t)FIELD_GET(RX_PHY_RSSI_1, word));
+		rssi = MAX(rssi, (int8_t)FIELD_GET(MT_RX_PHY_RSSI_1, word));
 	}
 
 	return rssi;
@@ -657,21 +657,21 @@ static void wifi_mt7628_rx_deliver(struct net_if *iface, const uint8_t *dst, con
 static void wifi_mt7628_rx_data(const struct device *dev, const uint8_t *frame, size_t len,
 				bool decrypted)
 {
-	static const uint8_t snap_header[] = LLC_SNAP_HEADER;
+	static const uint8_t snap_header[] = MT_LLC_SNAP_HEADER;
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)frame;
 	const struct wifi_mt7628_llc_snap *snap;
 	size_t hdr_size = sizeof(*hdr);
 	bool from_bss = memcmp(hdr->sender, data->bss.mac, sizeof(hdr->sender)) == 0;
-	bool no_data = (hdr->frame_control[0] & DOT11_FC_NO_DATA) != 0U;
-	bool to_ap = (hdr->frame_control[1] & DOT11_FC_TO_AP) != 0U;
-	bool from_ap = (hdr->frame_control[1] & DOT11_FC_FROM_AP) != 0U;
-	bool protected = (hdr->frame_control[1] & DOT11_FC_PROTECTED) != 0U;
+	bool no_data = (hdr->frame_control[0] & MT_DOT11_FC_NO_DATA) != 0U;
+	bool to_ap = (hdr->frame_control[1] & MT_DOT11_FC_TO_AP) != 0U;
+	bool from_ap = (hdr->frame_control[1] & MT_DOT11_FC_FROM_AP) != 0U;
+	bool protected = (hdr->frame_control[1] & MT_DOT11_FC_PROTECTED) != 0U;
 	const uint8_t *payload;
 	size_t payload_len;
 	bool eapol;
 
-	if (data->link_state != LINK_CONNECTED || !from_bss) {
+	if (data->link_state != MT_LINK_CONNECTED || !from_bss) {
 		return;
 	}
 
@@ -684,8 +684,8 @@ static void wifi_mt7628_rx_data(const struct device *dev, const uint8_t *frame, 
 		return;
 	}
 
-	if ((hdr->frame_control[0] & DOT11_FC_QOS) != 0U) {
-		hdr_size += DOT11_QOS_SIZE;
+	if ((hdr->frame_control[0] & MT_DOT11_FC_QOS) != 0U) {
+		hdr_size += MT_DOT11_QOS_SIZE;
 	}
 
 	if (len < hdr_size + sizeof(*snap)) {
@@ -721,7 +721,7 @@ static void wifi_mt7628_rx_link(const struct device *dev, const uint8_t *frame, 
 	enum wifi_mt7628_link_event event;
 	uint16_t status;
 
-	if (data->link_state < LINK_AUTHENTICATING || !from_bss) {
+	if (data->link_state < MT_LINK_AUTHENTICATING || !from_bss) {
 		return;
 	}
 
@@ -732,30 +732,32 @@ static void wifi_mt7628_rx_link(const struct device *dev, const uint8_t *frame, 
 	}
 #endif
 
-	switch (FIELD_GET(DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0])) {
-	case DOT11_FC_AUTH:
-		if (data->link_state != LINK_AUTHENTICATING || len < sizeof(*auth)) {
+	switch (FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0])) {
+	case MT_DOT11_FC_AUTH:
+		if (data->link_state != MT_LINK_AUTHENTICATING || len < sizeof(*auth)) {
 			return;
 		}
 
-		if (sys_le16_to_cpu(auth->step) != DOT11_AUTH_REPLY) {
+		if (sys_le16_to_cpu(auth->step) != MT_DOT11_AUTH_REPLY) {
 			return;
 		}
 
 		status = sys_le16_to_cpu(auth->status);
-		event = status == DOT11_STATUS_OK ? LINK_EVENT_AUTH_OK : LINK_EVENT_REFUSED;
+		event = status == MT_DOT11_STATUS_OK ? MT_LINK_EVENT_AUTH_OK
+						     : MT_LINK_EVENT_REFUSED;
 		break;
-	case DOT11_FC_ASSOC_RESP:
-		if (data->link_state != LINK_ASSOCIATING || len < sizeof(*assoc)) {
+	case MT_DOT11_FC_ASSOC_RESP:
+		if (data->link_state != MT_LINK_ASSOCIATING || len < sizeof(*assoc)) {
 			return;
 		}
 
 		status = sys_le16_to_cpu(assoc->status);
-		event = status == DOT11_STATUS_OK ? LINK_EVENT_ASSOC_OK : LINK_EVENT_REFUSED;
+		event = status == MT_DOT11_STATUS_OK ? MT_LINK_EVENT_ASSOC_OK
+						     : MT_LINK_EVENT_REFUSED;
 		break;
-	case DOT11_FC_DEAUTH:
-	case DOT11_FC_DISASSOC:
-		event = LINK_EVENT_AP_LEFT;
+	case MT_DOT11_FC_DEAUTH:
+	case MT_DOT11_FC_DISASSOC:
+		event = MT_LINK_EVENT_AP_LEFT;
 		break;
 	default:
 		return;
@@ -771,40 +773,40 @@ static void wifi_mt7628_rx_frame(const struct device *dev, const uint8_t *buf, s
 	uint32_t status0 = sys_get_le32(&buf[0]);
 	uint32_t status1 = sys_get_le32(&buf[4]);
 	uint32_t status2 = sys_get_le32(&buf[8]);
-	size_t ofs = RX_STATUS_SIZE;
+	size_t ofs = MT_RX_STATUS_SIZE;
 	size_t phy_ofs = 0U;
-	uint32_t cipher = FIELD_GET(RX_FRAME_CIPHER, status2);
-	bool decrypted = cipher != CIPHER_NONE && (status2 & RX_FRAME_BAD_CIPHER) == 0U;
+	uint32_t cipher = FIELD_GET(MT_RX_FRAME_CIPHER, status2);
+	bool decrypted = cipher != MT_CIPHER_NONE && (status2 & MT_RX_FRAME_BAD_CIPHER) == 0U;
 	const uint8_t *frame;
 	uint8_t subtype;
 	uint8_t channel;
 	int8_t rssi = 0;
 	bool from_bss;
 
-	if ((status2 & (RX_FRAME_BAD_FCS | RX_FRAME_TOO_LONG)) != 0U) {
+	if ((status2 & (MT_RX_FRAME_BAD_FCS | MT_RX_FRAME_TOO_LONG)) != 0U) {
 		return;
 	}
 
-	len = MIN(len, FIELD_GET(RX_FRAME_LEN, status0));
-	ofs += (status0 & RX_FRAME_GROUP_ADDR) != 0U ? RX_GROUP_ADDR_SIZE : 0U;
-	ofs += (status0 & RX_FRAME_GROUP_KEY) != 0U ? RX_GROUP_KEY_SIZE : 0U;
-	ofs += (status0 & RX_FRAME_GROUP_TIME) != 0U ? RX_GROUP_TIME_SIZE : 0U;
-	if ((status0 & RX_FRAME_GROUP_PHY) != 0U) {
+	len = MIN(len, FIELD_GET(MT_RX_FRAME_LEN, status0));
+	ofs += (status0 & MT_RX_FRAME_GROUP_ADDR) != 0U ? MT_RX_GROUP_ADDR_SIZE : 0U;
+	ofs += (status0 & MT_RX_FRAME_GROUP_KEY) != 0U ? MT_RX_GROUP_KEY_SIZE : 0U;
+	ofs += (status0 & MT_RX_FRAME_GROUP_TIME) != 0U ? MT_RX_GROUP_TIME_SIZE : 0U;
+	if ((status0 & MT_RX_FRAME_GROUP_PHY) != 0U) {
 		phy_ofs = ofs;
-		ofs += RX_GROUP_PHY_SIZE;
+		ofs += MT_RX_GROUP_PHY_SIZE;
 	}
-	ofs += (status1 & RX_FRAME_PADDED) != 0U ? 2U : 0U;
+	ofs += (status1 & MT_RX_FRAME_PADDED) != 0U ? 2U : 0U;
 
 #ifdef CONFIG_WIFI_MT7628_AP
 	/* The only control frame of interest, and shorter than the other frames */
-	if (data->ap.enabled && len >= ofs + DOT11_PS_POLL_SIZE &&
-	    FIELD_GET(DOT11_FC_TYPE_SUBTYPE, buf[ofs]) == DOT11_FC_PS_POLL) {
+	if (data->ap.enabled && len >= ofs + MT_DOT11_PS_POLL_SIZE &&
+	    FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, buf[ofs]) == MT_DOT11_FC_PS_POLL) {
 		wifi_mt7628_ap_rx_ps_poll(dev, &buf[ofs]);
 		return;
 	}
 #endif
 
-	if (len < ofs + DOT11_HDR_SIZE) {
+	if (len < ofs + MT_DOT11_HDR_SIZE) {
 		return;
 	}
 
@@ -821,29 +823,29 @@ static void wifi_mt7628_rx_frame(const struct device *dev, const uint8_t *buf, s
 	}
 #endif
 
-	if (FIELD_GET(DOT11_FC_TYPE, frame[0]) == DOT11_TYPE_DATA) {
+	if (FIELD_GET(MT_DOT11_FC_TYPE, frame[0]) == MT_DOT11_TYPE_DATA) {
 		wifi_mt7628_rx_data(dev, frame, len, decrypted);
 		return;
 	}
 
-	subtype = FIELD_GET(DOT11_FC_TYPE_SUBTYPE, frame[0]);
-	if (subtype != DOT11_FC_BEACON && subtype != DOT11_FC_PROBE_RESP) {
+	subtype = FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, frame[0]);
+	if (subtype != MT_DOT11_FC_BEACON && subtype != MT_DOT11_FC_PROBE_RESP) {
 		wifi_mt7628_rx_link(dev, frame, len);
 		return;
 	}
 
-	if (len < DOT11_BEACON_IES) {
+	if (len < MT_DOT11_BEACON_IES) {
 		return;
 	}
 
 	if (data->scan_cb != NULL) {
-		channel = FIELD_GET(RX_FRAME_CHANNEL, status1) + 1U;
+		channel = FIELD_GET(MT_RX_FRAME_CHANNEL, status1) + 1U;
 		wifi_mt7628_scan_record(dev, frame, len, channel, rssi);
 	}
 
 	/* Beacons of the joined network show that it is still in reach. */
-	from_bss = memcmp(&frame[DOT11_ADDR3], data->bss.mac, WIFI_MAC_ADDR_LEN) == 0;
-	if (data->link_state == LINK_CONNECTED && subtype == DOT11_FC_BEACON && from_bss) {
+	from_bss = memcmp(&frame[MT_DOT11_ADDR3], data->bss.mac, WIFI_MAC_ADDR_LEN) == 0;
+	if (data->link_state == MT_LINK_CONNECTED && subtype == MT_DOT11_FC_BEACON && from_bss) {
 		data->beacon_time = k_uptime_get();
 		data->bss.rssi = rssi;
 	}
@@ -873,19 +875,19 @@ static void wifi_mt7628_rx_ring_process(const struct device *dev, uint8_t ring)
 	struct wifi_mt7628_rx_ring *rx = &data->rx[ring];
 	bool partial = false;
 
-	while ((rx->desc[rx->next].ctrl & DESC_DONE) != 0U) {
+	while ((rx->desc[rx->next].ctrl & MT_DESC_DONE) != 0U) {
 		uint32_t ctrl = rx->desc[rx->next].ctrl;
-		const uint8_t *buf = &rx->bufs[rx->next * RX_BUF_SIZE];
-		size_t len = FIELD_GET(DESC_LEN, ctrl);
+		const uint8_t *buf = &rx->bufs[rx->next * MT_RX_BUF_SIZE];
+		size_t len = FIELD_GET(MT_DESC_LEN, ctrl);
 
 		/* A frame that needs more than one buffer is dropped. */
-		if (!partial && (ctrl & DESC_LAST) != 0U && len >= EVENT_MIN_SIZE) {
-			switch (FIELD_GET(RX_TYPE, sys_get_le32(buf))) {
-			case RX_TYPE_EVENT:
+		if (!partial && (ctrl & MT_DESC_LAST) != 0U && len >= MT_EVENT_MIN_SIZE) {
+			switch (FIELD_GET(MT_RX_TYPE, sys_get_le32(buf))) {
+			case MT_RX_TYPE_EVENT:
 				wifi_mt7628_rx_event(dev, (const struct wifi_mt7628_event *)buf,
 						     len);
 				break;
-			case RX_TYPE_FRAME:
+			case MT_RX_TYPE_FRAME:
 				wifi_mt7628_rx_frame(dev, buf, len);
 				break;
 			default:
@@ -893,10 +895,10 @@ static void wifi_mt7628_rx_ring_process(const struct device *dev, uint8_t ring)
 			}
 		}
 
-		partial = (ctrl & DESC_LAST) == 0U;
+		partial = (ctrl & MT_DESC_LAST) == 0U;
 
-		rx->desc[rx->next].ctrl = FIELD_PREP(DESC_LEN, RX_BUF_SIZE);
-		wifi_mt7628_write(dev, HIF_RX_RING(ring) + RING_CPU_IDX, rx->next);
+		rx->desc[rx->next].ctrl = FIELD_PREP(MT_DESC_LEN, MT_RX_BUF_SIZE);
+		wifi_mt7628_write(dev, MT_HIF_RX_RING(ring) + MT_RING_CPU_IDX, rx->next);
 		rx->next = (rx->next + 1U) % rx->count;
 	}
 }
@@ -914,13 +916,13 @@ static void wifi_mt7628_rx_thread(void *p1, void *p2, void *p3)
 	while (true) {
 		k_sem_take(&data->rx_pending, K_FOREVER);
 
-		for (uint8_t ring = 0U; ring < RX_RINGS; ring++) {
+		for (uint8_t ring = 0U; ring < MT_RX_RINGS; ring++) {
 			wifi_mt7628_rx_ring_process(dev, ring);
 		}
 
 		key = irq_lock();
-		sys_write32(sys_read32(cfg->base + HIF_INT_ENABLE) | HIF_INT_RX_ALL,
-			    cfg->base + HIF_INT_ENABLE);
+		sys_write32(sys_read32(cfg->base + MT_HIF_INT_ENABLE) | MT_HIF_INT_RX_ALL,
+			    cfg->base + MT_HIF_INT_ENABLE);
 		irq_unlock(key);
 	}
 }
@@ -929,27 +931,27 @@ static void wifi_mt7628_isr(const struct device *dev)
 {
 	const struct wifi_mt7628_config *cfg = dev->config;
 	struct wifi_mt7628_data *data = dev->data;
-	uint32_t status = sys_read32(cfg->base + HIF_INT_STATUS);
+	uint32_t status = sys_read32(cfg->base + MT_HIF_INT_STATUS);
 
-	sys_write32(status, cfg->base + HIF_INT_STATUS);
+	sys_write32(status, cfg->base + MT_HIF_INT_STATUS);
 
 	if (!data->started) {
-		sys_write32(0U, cfg->base + HIF_INT_ENABLE);
+		sys_write32(0U, cfg->base + MT_HIF_INT_ENABLE);
 		return;
 	}
 
-	if ((status & HIF_INT_RX_ALL) != 0U) {
-		sys_write32(sys_read32(cfg->base + HIF_INT_ENABLE) & ~HIF_INT_RX_ALL,
-			    cfg->base + HIF_INT_ENABLE);
+	if ((status & MT_HIF_INT_RX_ALL) != 0U) {
+		sys_write32(sys_read32(cfg->base + MT_HIF_INT_ENABLE) & ~MT_HIF_INT_RX_ALL,
+			    cfg->base + MT_HIF_INT_ENABLE);
 		k_sem_give(&data->rx_pending);
 	}
 
-	if ((status & HIF_INT_MAC_EVENT) != 0U) {
-		uint32_t events = sys_read32(cfg->base + MAC_INT_STATUS);
+	if ((status & MT_HIF_INT_MAC_EVENT) != 0U) {
+		uint32_t events = sys_read32(cfg->base + MT_MAC_INT_STATUS);
 
-		sys_write32(events, cfg->base + MAC_INT_STATUS);
+		sys_write32(events, cfg->base + MT_MAC_INT_STATUS);
 #ifdef CONFIG_WIFI_MT7628_AP
-		if ((events & MAC_INT_PRE_TBTT) != 0U) {
+		if ((events & MT_MAC_INT_PRE_TBTT) != 0U) {
 			k_work_submit(&data->ap.beacon_work);
 		}
 #endif
@@ -963,20 +965,20 @@ static void wifi_mt7628_isr(const struct device *dev)
 static uint8_t *wifi_mt7628_tx_begin(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	uint16_t next = (data->data_tx_next + 1U) % DATA_TX_DESCS;
+	uint16_t next = (data->data_tx_next + 1U) % MT_DATA_TX_DESCS;
 	uint8_t *buf;
 
 	k_mutex_lock(&data->tx_lock, K_FOREVER);
 
 	/* A buffer is free again once the DMA index has moved past it. */
-	if (next == wifi_mt7628_read(dev, HIF_TX_RING(TX_RING_VOICE) + RING_DMA_IDX)) {
+	if (next == wifi_mt7628_read(dev, MT_HIF_TX_RING(MT_TX_RING_VOICE) + MT_RING_DMA_IDX)) {
 		k_mutex_unlock(&data->tx_lock);
 		return NULL;
 	}
 
-	buf = (void *)KSEG1_ADDR(&data_tx_bufs[data->data_tx_next * TX_BUF_SIZE]);
+	buf = (void *)KSEG1_ADDR(&data_tx_bufs[data->data_tx_next * MT_TX_BUF_SIZE]);
 
-	return &buf[TXD_SIZE];
+	return &buf[MT_TXD_SIZE];
 }
 
 static void wifi_mt7628_tx_cancel(const struct device *dev)
@@ -990,33 +992,33 @@ static void wifi_mt7628_tx_cancel(const struct device *dev)
 static void wifi_mt7628_txd_write(uint8_t *buf, size_t len, uint8_t queue, uint8_t station,
 				  uint8_t rate, uint8_t attempts, uint64_t packet_number)
 {
-	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)&buf[TXD_SIZE];
-	uint8_t type = FIELD_GET(DOT11_FC_TYPE, hdr->frame_control[0]);
-	uint8_t subtype = FIELD_GET(DOT11_FC_SUBTYPE, hdr->frame_control[0]);
+	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)&buf[MT_TXD_SIZE];
+	uint8_t type = FIELD_GET(MT_DOT11_FC_TYPE, hdr->frame_control[0]);
+	uint8_t subtype = FIELD_GET(MT_DOT11_FC_SUBTYPE, hdr->frame_control[0]);
 	bool group_addr = (hdr->receiver[0] & 1U) != 0U;
-	uint32_t txd[TXD_SIZE / 4] = {0};
+	uint32_t txd[MT_TXD_SIZE / 4] = {0};
 
-	txd[0] = FIELD_PREP(TXD0_LEN, TXD_SIZE + len) | FIELD_PREP(TXD0_QUEUE, queue);
-	txd[1] = TXD1_LONG | TXD1_HDR_DOT11;
-	txd[1] |= FIELD_PREP(TXD1_HDR_WORDS, DOT11_HDR_SIZE / 2U);
-	txd[1] |= FIELD_PREP(TXD1_STATION, station);
-	txd[2] = TXD2_FIXED_RATE | TXD2_NO_AGGREGATION;
-	txd[2] |= FIELD_PREP(TXD2_TYPE, type);
-	txd[2] |= FIELD_PREP(TXD2_SUBTYPE, subtype);
+	txd[0] = FIELD_PREP(MT_TXD0_LEN, MT_TXD_SIZE + len) | FIELD_PREP(MT_TXD0_QUEUE, queue);
+	txd[1] = MT_TXD1_LONG | MT_TXD1_HDR_DOT11;
+	txd[1] |= FIELD_PREP(MT_TXD1_HDR_WORDS, MT_DOT11_HDR_SIZE / 2U);
+	txd[1] |= FIELD_PREP(MT_TXD1_STATION, station);
+	txd[2] = MT_TXD2_FIXED_RATE | MT_TXD2_NO_AGGREGATION;
+	txd[2] |= FIELD_PREP(MT_TXD2_TYPE, type);
+	txd[2] |= FIELD_PREP(MT_TXD2_SUBTYPE, subtype);
 	if (group_addr) {
-		txd[2] |= TXD2_GROUP_ADDR;
+		txd[2] |= MT_TXD2_GROUP_ADDR;
 	}
-	txd[3] = FIELD_PREP(TXD3_ATTEMPTS, attempts);
-	txd[5] = TXD5_SW_POWER_SAVE;
+	txd[3] = FIELD_PREP(MT_TXD3_ATTEMPTS, attempts);
+	txd[5] = MT_TXD5_SW_POWER_SAVE;
 
 	/* The radio adds the CCMP header and check with this packet number. */
-	if ((hdr->frame_control[1] & DOT11_FC_PROTECTED) != 0U) {
-		txd[1] |= TXD1_PROTECTED;
-		txd[3] |= TXD3_PN_VALID;
+	if ((hdr->frame_control[1] & MT_DOT11_FC_PROTECTED) != 0U) {
+		txd[1] |= MT_TXD1_PROTECTED;
+		txd[3] |= MT_TXD3_PN_VALID;
 		txd[4] = packet_number & UINT32_MAX;
-		txd[5] |= FIELD_PREP(TXD5_PN_HIGH, packet_number >> 32);
+		txd[5] |= FIELD_PREP(MT_TXD5_PN_HIGH, packet_number >> 32);
 	}
-	txd[6] = TXD6_FIXED_BW | FIELD_PREP(TXD6_RATE, rate);
+	txd[6] = MT_TXD6_FIXED_BW | FIELD_PREP(MT_TXD6_RATE, rate);
 
 	for (size_t i = 0U; i < ARRAY_SIZE(txd); i++) {
 		sys_put_le32(txd[i], &buf[i * 4U]);
@@ -1031,32 +1033,34 @@ static void wifi_mt7628_txd_write(uint8_t *buf, size_t len, uint8_t queue, uint8
 static void wifi_mt7628_tx_end(const struct device *dev, size_t len)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	uint8_t *buf = (void *)KSEG1_ADDR(&data_tx_bufs[data->data_tx_next * TX_BUF_SIZE]);
-	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)&buf[TXD_SIZE];
-	uint8_t station = STA_BROADCAST;
+	uint8_t *buf = (void *)KSEG1_ADDR(&data_tx_bufs[data->data_tx_next * MT_TX_BUF_SIZE]);
+	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)&buf[MT_TXD_SIZE];
+	uint8_t station = MT_STA_BROADCAST;
 	struct wifi_mt7628_desc *desc;
 
-	if (FIELD_GET(DOT11_FC_TYPE, hdr->frame_control[0]) == DOT11_TYPE_DATA) {
-		station = STA_AP;
+	if (FIELD_GET(MT_DOT11_FC_TYPE, hdr->frame_control[0]) == MT_DOT11_TYPE_DATA) {
+		station = MT_STA_AP;
 #ifdef CONFIG_WIFI_MT7628_AP
-		if ((hdr->frame_control[1] & DOT11_FC_FROM_AP) != 0U) {
+		if ((hdr->frame_control[1] & MT_DOT11_FC_FROM_AP) != 0U) {
 			station = wifi_mt7628_ap_tx_station(dev, hdr->receiver);
 		}
 #endif
 	}
 
-	wifi_mt7628_txd_write(buf, len, TX_RING_VOICE, station,
-			      station == STA_BROADCAST ? RATE_CODE_CCK_1M : RATE_CODE_CCK_11M,
-			      TX_ATTEMPTS, data->tx_packet_number);
+	wifi_mt7628_txd_write(buf, len, MT_TX_RING_VOICE, station,
+			      station == MT_STA_BROADCAST ? MT_RATE_CODE_CCK_1M
+							  : MT_RATE_CODE_CCK_11M,
+			      MT_TX_ATTEMPTS, data->tx_packet_number);
 
 	desc = (void *)KSEG1_ADDR(&data_tx_descs[data->data_tx_next]);
 	*desc = (struct wifi_mt7628_desc){
 		.buf = PHYS_ADDR(buf),
-		.ctrl = FIELD_PREP(DESC_LEN, TXD_SIZE + len) | DESC_LAST,
+		.ctrl = FIELD_PREP(MT_DESC_LEN, MT_TXD_SIZE + len) | MT_DESC_LAST,
 	};
 
-	data->data_tx_next = (data->data_tx_next + 1U) % DATA_TX_DESCS;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_VOICE) + RING_CPU_IDX, data->data_tx_next);
+	data->data_tx_next = (data->data_tx_next + 1U) % MT_DATA_TX_DESCS;
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_VOICE) + MT_RING_CPU_IDX,
+			  data->data_tx_next);
 
 	k_mutex_unlock(&data->tx_lock);
 }
@@ -1066,7 +1070,7 @@ static int wifi_mt7628_tx_frame(const struct device *dev, const void *frame, siz
 {
 	uint8_t *buf;
 
-	if (len < DOT11_HDR_SIZE || len > TX_FRAME_MAX) {
+	if (len < MT_DOT11_HDR_SIZE || len > MT_TX_FRAME_MAX) {
 		return -EMSGSIZE;
 	}
 
@@ -1085,7 +1089,8 @@ static bool wifi_mt7628_mcu_tx_drained(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
 
-	return wifi_mt7628_read(dev, HIF_TX_RING(TX_RING_MCU) + RING_DMA_IDX) == data->mcu_tx_next;
+	return wifi_mt7628_read(dev, MT_HIF_TX_RING(MT_TX_RING_MCU) + MT_RING_DMA_IDX) ==
+	       data->mcu_tx_next;
 }
 
 static int wifi_mt7628_mcu_send(const struct device *dev, uint8_t cmd, uint8_t ext_cmd,
@@ -1094,36 +1099,36 @@ static int wifi_mt7628_mcu_send(const struct device *dev, uint8_t cmd, uint8_t e
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_desc *desc = (void *)KSEG1_ADDR(&mcu_tx_descs[data->mcu_tx_next]);
 	uint8_t *msg = (void *)KSEG1_ADDR(mcu_tx_msg);
-	size_t hdr_len = data->fw_up ? sizeof(struct wifi_mt7628_msg_hdr) : MSG_ROM_HDR_SIZE;
+	size_t hdr_len = data->fw_up ? sizeof(struct wifi_mt7628_msg_hdr) : MT_MSG_ROM_HDR_SIZE;
 	struct wifi_mt7628_msg_hdr hdr = {
 		.len = sys_cpu_to_le16(hdr_len + len),
-		.port = sys_cpu_to_le16(MSG_PORT_CMD),
+		.port = sys_cpu_to_le16(MT_MSG_PORT_CMD),
 		.cmd = cmd,
-		.type = MSG_TYPE_CMD,
-		.mode = MSG_MODE_NONE,
+		.type = MT_MSG_TYPE_CMD,
+		.mode = MT_MSG_MODE_NONE,
 	};
 
-	if (hdr_len + len > MSG_MAX) {
+	if (hdr_len + len > MT_MSG_MAX) {
 		return -EMSGSIZE;
 	}
 
-	if (cmd == CMD_DOWNLOAD_DATA) {
-		hdr.port = sys_cpu_to_le16(MSG_PORT_DATA);
+	if (cmd == MT_CMD_DOWNLOAD_DATA) {
+		hdr.port = sys_cpu_to_le16(MT_MSG_PORT_DATA);
 	}
 
-	if (cmd == CMD_EXTENDED) {
-		hdr.mode = MSG_MODE_SET;
+	if (cmd == MT_CMD_EXTENDED) {
+		hdr.mode = MT_MSG_MODE_SET;
 		hdr.ext_cmd = ext_cmd;
 		hdr.ext_ack = 1U;
 	}
 
 	/* One message buffer: the previous message must have left it. */
-	if (!WAIT_FOR(wifi_mt7628_mcu_tx_drained(dev), MCU_DRAIN_TIMEOUT_US, k_busy_wait(10))) {
+	if (!WAIT_FOR(wifi_mt7628_mcu_tx_drained(dev), MT_MCU_DRAIN_TIMEOUT_US, k_busy_wait(10))) {
 		LOG_ERR("MCU queue stuck");
 		return -ETIMEDOUT;
 	}
 
-	data->seq = data->seq % MSG_SEQ_MAX + 1U;
+	data->seq = data->seq % MT_MSG_SEQ_MAX + 1U;
 	hdr.seq = data->seq;
 
 	memcpy(msg, &hdr, hdr_len);
@@ -1133,7 +1138,7 @@ static int wifi_mt7628_mcu_send(const struct device *dev, uint8_t cmd, uint8_t e
 
 	*desc = (struct wifi_mt7628_desc){
 		.buf = PHYS_ADDR(msg),
-		.ctrl = FIELD_PREP(DESC_LEN, hdr_len + len) | DESC_LAST,
+		.ctrl = FIELD_PREP(MT_DESC_LEN, hdr_len + len) | MT_DESC_LAST,
 	};
 
 	if (wait_reply) {
@@ -1141,10 +1146,10 @@ static int wifi_mt7628_mcu_send(const struct device *dev, uint8_t cmd, uint8_t e
 		data->reply_seq = data->seq;
 	}
 
-	data->mcu_tx_next = (data->mcu_tx_next + 1U) % MCU_TX_DESCS;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_MCU) + RING_CPU_IDX, data->mcu_tx_next);
+	data->mcu_tx_next = (data->mcu_tx_next + 1U) % MT_MCU_TX_DESCS;
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_MCU) + MT_RING_CPU_IDX, data->mcu_tx_next);
 
-	if (wait_reply && k_sem_take(&data->mcu_reply, MCU_REPLY_TIMEOUT) != 0) {
+	if (wait_reply && k_sem_take(&data->mcu_reply, MT_MCU_REPLY_TIMEOUT) != 0) {
 		data->reply_seq = 0U;
 		LOG_ERR("No reply to MCU command %02x/%02x", cmd, ext_cmd);
 		return -ETIMEDOUT;
@@ -1178,19 +1183,19 @@ static int wifi_mt7628_cal_load(const struct device *dev)
 		return ret;
 	}
 
-	if (sys_get_le16(&data->cal[CAL_CHIP_ID]) != 0x7628U) {
+	if (sys_get_le16(&data->cal[MT_CAL_CHIP_ID]) != 0x7628U) {
 		LOG_ERR("No calibration data (chip ID %04x)",
-			sys_get_le16(&data->cal[CAL_CHIP_ID]));
+			sys_get_le16(&data->cal[MT_CAL_CHIP_ID]));
 		return -EINVAL;
 	}
 
-	memcpy(data->mac_addr, &data->cal[CAL_MAC_ADDR], sizeof(data->mac_addr));
+	memcpy(data->mac_addr, &data->cal[MT_CAL_MAC_ADDR], sizeof(data->mac_addr));
 
 	/* Two spatial streams unless the board wires a single antenna path */
 	data->streams = 2U;
-	antennas = data->cal[CAL_ANTENNAS];
-	rx_paths = FIELD_GET(CAL_ANTENNAS_RX, antennas);
-	tx_paths = FIELD_GET(CAL_ANTENNAS_TX, antennas);
+	antennas = data->cal[MT_CAL_ANTENNAS];
+	rx_paths = FIELD_GET(MT_CAL_ANTENNAS_RX, antennas);
+	tx_paths = FIELD_GET(MT_CAL_ANTENNAS_TX, antennas);
 	if (rx_paths == 1U || tx_paths == 1U) {
 		data->streams = 1U;
 	}
@@ -1201,20 +1206,22 @@ static int wifi_mt7628_cal_load(const struct device *dev)
 /* Abort whatever the transmit FIFO still holds from an earlier run. */
 static void wifi_mt7628_txfifo_reset(const struct device *dev)
 {
-	wifi_mt7628_update(dev, TXFIFO_RESET,
-			   TXFIFO_ABORT | TXFIFO_FLUSH | TXFIFO_ABORT_DONE | TXFIFO_FLUSH_DONE, 0U);
+	wifi_mt7628_update(dev, MT_TXFIFO_RESET,
+			   MT_TXFIFO_ABORT | MT_TXFIFO_FLUSH | MT_TXFIFO_ABORT_DONE |
+				   MT_TXFIFO_FLUSH_DONE,
+			   0U);
 
-	wifi_mt7628_update(dev, HIF_DMA_CFG, 0U, HIF_DMA_TX_EOF);
-	wifi_mt7628_update(dev, TXFIFO_RESET, 0U, TXFIFO_ABORT);
-	(void)wifi_mt7628_wait(dev, TXFIFO_RESET, TXFIFO_ABORT_DONE, TXFIFO_ABORT_DONE,
-			       STATE_TIMEOUT_US);
+	wifi_mt7628_update(dev, MT_HIF_DMA_CFG, 0U, MT_HIF_DMA_TX_EOF);
+	wifi_mt7628_update(dev, MT_TXFIFO_RESET, 0U, MT_TXFIFO_ABORT);
+	(void)wifi_mt7628_wait(dev, MT_TXFIFO_RESET, MT_TXFIFO_ABORT_DONE, MT_TXFIFO_ABORT_DONE,
+			       MT_STATE_TIMEOUT_US);
 
-	wifi_mt7628_update(dev, TXFIFO_RESET, 0U, TXFIFO_FLUSH);
-	wifi_mt7628_update(dev, HIF_DMA_CFG, 0U, HIF_DMA_SW_RESET);
-	(void)wifi_mt7628_wait(dev, TXFIFO_RESET, TXFIFO_FLUSH_DONE, TXFIFO_FLUSH_DONE,
-			       STATE_TIMEOUT_US);
+	wifi_mt7628_update(dev, MT_TXFIFO_RESET, 0U, MT_TXFIFO_FLUSH);
+	wifi_mt7628_update(dev, MT_HIF_DMA_CFG, 0U, MT_HIF_DMA_SW_RESET);
+	(void)wifi_mt7628_wait(dev, MT_TXFIFO_RESET, MT_TXFIFO_FLUSH_DONE, MT_TXFIFO_FLUSH_DONE,
+			       MT_STATE_TIMEOUT_US);
 
-	wifi_mt7628_update(dev, TXFIFO_RESET, TXFIFO_ABORT | TXFIFO_FLUSH, 0U);
+	wifi_mt7628_update(dev, MT_TXFIFO_RESET, MT_TXFIFO_ABORT | MT_TXFIFO_FLUSH, 0U);
 }
 
 static void wifi_mt7628_dma_setup(const struct device *dev)
@@ -1222,97 +1229,102 @@ static void wifi_mt7628_dma_setup(const struct device *dev)
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_desc *tx;
 
-	wifi_mt7628_update(dev, HIF_DMA_CFG,
-			   HIF_DMA_TX_EN | HIF_DMA_RX_EN | HIF_DMA_BURST | HIF_DMA_TX_WB_DONE, 0U);
-	wifi_mt7628_write(dev, HIF_DMA_IDX_RESET, UINT32_MAX);
+	wifi_mt7628_update(
+		dev, MT_HIF_DMA_CFG,
+		MT_HIF_DMA_TX_EN | MT_HIF_DMA_RX_EN | MT_HIF_DMA_BURST | MT_HIF_DMA_TX_WB_DONE, 0U);
+	wifi_mt7628_write(dev, MT_HIF_DMA_IDX_RESET, UINT32_MAX);
 	wifi_mt7628_txfifo_reset(dev);
 
 	tx = wifi_mt7628_uncached(mcu_tx_descs, sizeof(mcu_tx_descs));
 	(void)wifi_mt7628_uncached(mcu_tx_msg, sizeof(mcu_tx_msg));
-	for (uint16_t i = 0U; i < MCU_TX_DESCS; i++) {
-		tx[i] = (struct wifi_mt7628_desc){.ctrl = DESC_DONE};
+	for (uint16_t i = 0U; i < MT_MCU_TX_DESCS; i++) {
+		tx[i] = (struct wifi_mt7628_desc){.ctrl = MT_DESC_DONE};
 	}
 
 	data->mcu_tx_next = 0U;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_MCU) + RING_BASE, PHYS_ADDR(tx));
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_MCU) + RING_COUNT, MCU_TX_DESCS);
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_MCU) + RING_CPU_IDX, 0U);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_MCU) + MT_RING_BASE, PHYS_ADDR(tx));
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_MCU) + MT_RING_COUNT, MT_MCU_TX_DESCS);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_MCU) + MT_RING_CPU_IDX, 0U);
 
 	tx = wifi_mt7628_uncached(data_tx_descs, sizeof(data_tx_descs));
 	(void)wifi_mt7628_uncached(data_tx_bufs, sizeof(data_tx_bufs));
-	for (uint16_t i = 0U; i < DATA_TX_DESCS; i++) {
-		tx[i] = (struct wifi_mt7628_desc){.ctrl = DESC_DONE};
+	for (uint16_t i = 0U; i < MT_DATA_TX_DESCS; i++) {
+		tx[i] = (struct wifi_mt7628_desc){.ctrl = MT_DESC_DONE};
 	}
 
 	data->data_tx_next = 0U;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_VOICE) + RING_BASE, PHYS_ADDR(tx));
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_VOICE) + RING_COUNT, DATA_TX_DESCS);
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_VOICE) + RING_CPU_IDX, 0U);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_VOICE) + MT_RING_BASE, PHYS_ADDR(tx));
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_VOICE) + MT_RING_COUNT, MT_DATA_TX_DESCS);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_VOICE) + MT_RING_CPU_IDX, 0U);
 
 #ifdef CONFIG_WIFI_MT7628_AP
 	tx = wifi_mt7628_uncached(beacon_tx_descs, sizeof(beacon_tx_descs));
 	(void)wifi_mt7628_uncached(beacon_tx_buf, sizeof(beacon_tx_buf));
-	for (uint16_t i = 0U; i < AP_BEACON_TX_DESCS; i++) {
-		tx[i] = (struct wifi_mt7628_desc){.ctrl = DESC_DONE};
+	for (uint16_t i = 0U; i < MT_AP_BEACON_TX_DESCS; i++) {
+		tx[i] = (struct wifi_mt7628_desc){.ctrl = MT_DESC_DONE};
 	}
 
 	data->ap.beacon_tx_next = 0U;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_BEACON) + RING_BASE, PHYS_ADDR(tx));
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_BEACON) + RING_COUNT, AP_BEACON_TX_DESCS);
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_BEACON) + RING_CPU_IDX, 0U);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_BEACON) + MT_RING_BASE, PHYS_ADDR(tx));
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_BEACON) + MT_RING_COUNT,
+			  MT_AP_BEACON_TX_DESCS);
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_BEACON) + MT_RING_CPU_IDX, 0U);
 #endif
 
-	wifi_mt7628_rx_ring_setup(dev, RX_RING_DATA, data_rx_descs, data_rx_bufs, DATA_RX_DESCS);
-	wifi_mt7628_rx_ring_setup(dev, RX_RING_MCU, mcu_rx_descs, mcu_rx_bufs, MCU_RX_DESCS);
+	wifi_mt7628_rx_ring_setup(dev, MT_RX_RING_DATA, data_rx_descs, data_rx_bufs,
+				  MT_DATA_RX_DESCS);
+	wifi_mt7628_rx_ring_setup(dev, MT_RX_RING_MCU, mcu_rx_descs, mcu_rx_bufs, MT_MCU_RX_DESCS);
 
-	wifi_mt7628_write(dev, HIF_INT_DELAY, 0U);
-	wifi_mt7628_write(dev, HIF_DMA_CFG, HIF_DMA_CFG_DEFAULT);
+	wifi_mt7628_write(dev, MT_HIF_INT_DELAY, 0U);
+	wifi_mt7628_write(dev, MT_HIF_DMA_CFG, MT_HIF_DMA_CFG_DEFAULT);
 }
 
 static void wifi_mt7628_dma_enable(const struct device *dev)
 {
-	wifi_mt7628_update(dev, ARB_CTRL, ARB_CTRL_TX_HALT | ARB_CTRL_RX_HALT, 0U);
-	wifi_mt7628_write(dev, ARB_TX_ENABLE, UINT32_MAX);
-	wifi_mt7628_update(dev, ARB_RX_CTRL, 0U, ARB_RX_ENABLE);
+	wifi_mt7628_update(dev, MT_ARB_CTRL, MT_ARB_CTRL_TX_HALT | MT_ARB_CTRL_RX_HALT, 0U);
+	wifi_mt7628_write(dev, MT_ARB_TX_ENABLE, UINT32_MAX);
+	wifi_mt7628_update(dev, MT_ARB_RX_CTRL, 0U, MT_ARB_RX_ENABLE);
 
-	(void)wifi_mt7628_wait(dev, HIF_DMA_CFG, HIF_DMA_TX_BUSY | HIF_DMA_RX_BUSY, 0U, 1000U);
+	(void)wifi_mt7628_wait(dev, MT_HIF_DMA_CFG, MT_HIF_DMA_TX_BUSY | MT_HIF_DMA_RX_BUSY, 0U,
+			       1000U);
 	k_busy_wait(100);
 
-	wifi_mt7628_update(dev, HIF_DMA_CFG, 0U,
-			   HIF_DMA_TX_EN | HIF_DMA_RX_EN | HIF_DMA_BURST | HIF_DMA_TX_WB_DONE);
+	wifi_mt7628_update(dev, MT_HIF_DMA_CFG, 0U,
+			   MT_HIF_DMA_TX_EN | MT_HIF_DMA_RX_EN | MT_HIF_DMA_BURST |
+				   MT_HIF_DMA_TX_WB_DONE);
 
 	/* Clear the redirection the packet buffer keeps per station entry */
-	for (uint32_t tag = 0U; tag < PSE_REDIRECT_TAGS; tag++) {
-		uint32_t request = PSE_REDIRECT_BUSY | PSE_REDIRECT_WRITE;
+	for (uint32_t tag = 0U; tag < MT_PSE_REDIRECT_TAGS; tag++) {
+		uint32_t request = MT_PSE_REDIRECT_BUSY | MT_PSE_REDIRECT_WRITE;
 
-		request |= FIELD_PREP(PSE_REDIRECT_TAG, tag);
-		wifi_mt7628_write(dev, PSE_REDIRECT, request);
-		(void)wifi_mt7628_wait(dev, PSE_REDIRECT, PSE_REDIRECT_BUSY, 0U, 5000U);
+		request |= FIELD_PREP(MT_PSE_REDIRECT_TAG, tag);
+		wifi_mt7628_write(dev, MT_PSE_REDIRECT, request);
+		(void)wifi_mt7628_wait(dev, MT_PSE_REDIRECT, MT_PSE_REDIRECT_BUSY, 0U, 5000U);
 	}
 }
 
 static int wifi_mt7628_fw_download(const struct device *dev, const uint8_t *image, size_t len)
 {
 	const struct wifi_mt7628_download_req begin = {
-		.addr = sys_cpu_to_le32(FW_LOAD_ADDR),
+		.addr = sys_cpu_to_le32(MT_FW_LOAD_ADDR),
 		.len = sys_cpu_to_le32(len),
-		.flags = sys_cpu_to_le32(FW_DOWNLOAD_ACK),
+		.flags = sys_cpu_to_le32(MT_FW_DOWNLOAD_ACK),
 	};
 	const struct wifi_mt7628_start_req start = {
 		.use_addr = sys_cpu_to_le32(1U),
-		.addr = sys_cpu_to_le32(FW_LOAD_ADDR),
+		.addr = sys_cpu_to_le32(MT_FW_LOAD_ADDR),
 	};
 	int ret;
 
-	ret = wifi_mt7628_mcu_send(dev, CMD_DOWNLOAD_BEGIN, 0U, &begin, sizeof(begin), true);
+	ret = wifi_mt7628_mcu_send(dev, MT_CMD_DOWNLOAD_BEGIN, 0U, &begin, sizeof(begin), true);
 	if (ret != 0) {
 		return ret;
 	}
 
 	while (len > 0U) {
-		size_t part = MIN(len, MSG_MAX - sizeof(struct wifi_mt7628_msg_hdr));
+		size_t part = MIN(len, MT_MSG_MAX - sizeof(struct wifi_mt7628_msg_hdr));
 
-		ret = wifi_mt7628_mcu_send(dev, CMD_DOWNLOAD_DATA, 0U, image, part, false);
+		ret = wifi_mt7628_mcu_send(dev, MT_CMD_DOWNLOAD_DATA, 0U, image, part, false);
 		if (ret != 0) {
 			return ret;
 		}
@@ -1321,18 +1333,18 @@ static int wifi_mt7628_fw_download(const struct device *dev, const uint8_t *imag
 		len -= part;
 	}
 
-	return wifi_mt7628_mcu_send(dev, CMD_FW_START, 0U, &start, sizeof(start), true);
+	return wifi_mt7628_mcu_send(dev, MT_CMD_FW_START, 0U, &start, sizeof(start), true);
 }
 
 static int wifi_mt7628_fw_start(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	bool e1 = (wifi_mt7628_read(dev, TOP_HW_VERSION) & 0xffffU) == HW_VERSION_E1;
+	bool e1 = (wifi_mt7628_read(dev, MT_TOP_HW_VERSION) & 0xffffU) == MT_HW_VERSION_E1;
 	const uint8_t *image = e1 ? wifi_mt7628_fw_e1 : wifi_mt7628_fw_e2;
 	size_t size = e1 ? sizeof(wifi_mt7628_fw_e1) : sizeof(wifi_mt7628_fw_e2);
 	const struct wifi_mt7628_fw_trailer *trailer =
 		(const void *)(image + size - sizeof(struct wifi_mt7628_fw_trailer));
-	size_t len = sys_le32_to_cpu(trailer->len) + FW_CHECKSUM_SIZE;
+	size_t len = sys_le32_to_cpu(trailer->len) + MT_FW_CHECKSUM_SIZE;
 	int ret;
 
 	if (len > size) {
@@ -1343,17 +1355,19 @@ static int wifi_mt7628_fw_start(const struct device *dev)
 	LOG_INF("Firmware %.*s, built %.*s", (int)sizeof(trailer->version), trailer->version,
 		(int)sizeof(trailer->build_date), trailer->build_date);
 
-	wifi_mt7628_write(dev, ROM_DOWNLOAD_CTRL, ROM_DOWNLOAD_ENABLE);
-	wifi_mt7628_write(dev, ROM_DOWNLOAD_CTRL, ROM_DOWNLOAD_ENABLE);
+	wifi_mt7628_write(dev, MT_ROM_DOWNLOAD_CTRL, MT_ROM_DOWNLOAD_ENABLE);
+	wifi_mt7628_write(dev, MT_ROM_DOWNLOAD_CTRL, MT_ROM_DOWNLOAD_ENABLE);
 	k_busy_wait(1);
 
 	/* The scheduler is not set up yet: send everything on the MCU queue. */
-	wifi_mt7628_update(dev, SCH_CTRL, SCH_CTRL_FORCE_QUEUE,
-			   SCH_CTRL_BYPASS | FIELD_PREP(SCH_CTRL_FORCE_QUEUE, TX_RING_MCU));
+	wifi_mt7628_update(dev, MT_SCH_CTRL, MT_SCH_CTRL_FORCE_QUEUE,
+			   MT_SCH_CTRL_BYPASS |
+				   FIELD_PREP(MT_SCH_CTRL_FORCE_QUEUE, MT_TX_RING_MCU));
 
-	if ((wifi_mt7628_read(dev, TOP_BOOT_STATE) & TOP_BOOT_FW_UP) == 0U) {
-		if (!wifi_mt7628_wait(dev, TOP_BOOT_STATE, TOP_BOOT_ROM_IDLE | TOP_BOOT_FW_UP,
-				      TOP_BOOT_ROM_IDLE, STATE_TIMEOUT_US)) {
+	if ((wifi_mt7628_read(dev, MT_TOP_BOOT_STATE) & MT_TOP_BOOT_FW_UP) == 0U) {
+		if (!wifi_mt7628_wait(dev, MT_TOP_BOOT_STATE,
+				      MT_TOP_BOOT_ROM_IDLE | MT_TOP_BOOT_FW_UP,
+				      MT_TOP_BOOT_ROM_IDLE, MT_STATE_TIMEOUT_US)) {
 			LOG_ERR("ROM code not ready");
 			return -EIO;
 		}
@@ -1366,16 +1380,16 @@ static int wifi_mt7628_fw_start(const struct device *dev)
 			return ret;
 		}
 
-		if (!wifi_mt7628_wait(dev, TOP_BOOT_STATE, TOP_BOOT_FW_UP, TOP_BOOT_FW_UP,
-				      STATE_TIMEOUT_US)) {
+		if (!wifi_mt7628_wait(dev, MT_TOP_BOOT_STATE, MT_TOP_BOOT_FW_UP, MT_TOP_BOOT_FW_UP,
+				      MT_STATE_TIMEOUT_US)) {
 			LOG_ERR("Firmware did not start");
 			return -EIO;
 		}
 	}
 
-	wifi_mt7628_update(dev, SCH_CTRL, SCH_CTRL_FORCE_QUEUE | SCH_CTRL_BYPASS, 0U);
-	wifi_mt7628_update(dev, SCH_CTRL, 0U, SCH_CTRL_RESET);
-	wifi_mt7628_update(dev, SCH_CTRL, SCH_CTRL_RESET, 0U);
+	wifi_mt7628_update(dev, MT_SCH_CTRL, MT_SCH_CTRL_FORCE_QUEUE | MT_SCH_CTRL_BYPASS, 0U);
+	wifi_mt7628_update(dev, MT_SCH_CTRL, 0U, MT_SCH_CTRL_RESET);
+	wifi_mt7628_update(dev, MT_SCH_CTRL, MT_SCH_CTRL_RESET, 0U);
 
 	data->fw_up = true;
 
@@ -1385,40 +1399,40 @@ static int wifi_mt7628_fw_start(const struct device *dev)
 /* Split the packet buffer between the transmit queues. */
 static void wifi_mt7628_sched_setup(const struct device *dev)
 {
-	uint32_t total = FIELD_GET(PSE_HIF_QUOTA_MAX, wifi_mt7628_read(dev, PSE_HIF_QUOTA));
+	uint32_t total = FIELD_GET(MT_PSE_HIF_QUOTA_MAX, wifi_mt7628_read(dev, MT_PSE_HIF_QUOTA));
 	uint32_t reserved = 0U;
 
-	wifi_mt7628_write(dev, SCH_CTRL, 0U);
-	wifi_mt7628_write(dev, PSE_FREE_PRIO, PSE_FREE_PRIO_VALUE);
+	wifi_mt7628_write(dev, MT_SCH_CTRL, 0U);
+	wifi_mt7628_write(dev, MT_PSE_FREE_PRIO, MT_PSE_FREE_PRIO_VALUE);
 
-	wifi_mt7628_write(dev, SCH_HIGH_PRIO_LO, SCH_HIGH_PRIO_LO_DEFAULT);
-	wifi_mt7628_write(dev, SCH_HIGH_PRIO_HI, SCH_HIGH_PRIO_HI_DEFAULT);
-	wifi_mt7628_write(dev, SCH_QUEUE_PRIO_LO, SCH_QUEUE_PRIO_LO_DEFAULT);
-	wifi_mt7628_write(dev, SCH_QUEUE_PRIO_HI, SCH_QUEUE_PRIO_HI_DEFAULT);
-	wifi_mt7628_write(dev, SCH_PRIO_MASK, UINT32_MAX);
+	wifi_mt7628_write(dev, MT_SCH_HIGH_PRIO_LO, MT_SCH_HIGH_PRIO_LO_DEFAULT);
+	wifi_mt7628_write(dev, MT_SCH_HIGH_PRIO_HI, MT_SCH_HIGH_PRIO_HI_DEFAULT);
+	wifi_mt7628_write(dev, MT_SCH_QUEUE_PRIO_LO, MT_SCH_QUEUE_PRIO_LO_DEFAULT);
+	wifi_mt7628_write(dev, MT_SCH_QUEUE_PRIO_HI, MT_SCH_QUEUE_PRIO_HI_DEFAULT);
+	wifi_mt7628_write(dev, MT_SCH_PRIO_MASK, UINT32_MAX);
 
 	/* Pages a queue may always use; the rest is shared by all queues. */
 	ARRAY_FOR_EACH(wifi_mt7628_queue_pages, queue) {
 		if (wifi_mt7628_queue_pages[queue] != 0U) {
-			wifi_mt7628_write(dev, SCH_QUEUE_PAGES(queue),
+			wifi_mt7628_write(dev, MT_SCH_QUEUE_PAGES(queue),
 					  wifi_mt7628_queue_pages[queue]);
 			reserved += wifi_mt7628_queue_pages[queue];
 		}
 	}
 
-	wifi_mt7628_write(dev, SCH_TOTAL_PAGES, total | SCH_TOTAL_PAGES_MODE);
-	wifi_mt7628_write(dev, SCH_MAX_FRAME_PAGES, PAGES_FRAME);
-	wifi_mt7628_write(dev, SCH_SHARED_PAGES, total - reserved);
+	wifi_mt7628_write(dev, MT_SCH_TOTAL_PAGES, total | MT_SCH_TOTAL_PAGES_MODE);
+	wifi_mt7628_write(dev, MT_SCH_MAX_FRAME_PAGES, MT_PAGES_FRAME);
+	wifi_mt7628_write(dev, MT_SCH_SHARED_PAGES, total - reserved);
 
 	/* A single group that holds every queue */
-	wifi_mt7628_write(dev, SCH_GROUP_PAGES(0), total);
-	wifi_mt7628_write(dev, SCH_GROUP_QUEUES(0), GENMASK(15, 0));
+	wifi_mt7628_write(dev, MT_SCH_GROUP_PAGES(0), total);
+	wifi_mt7628_write(dev, MT_SCH_GROUP_QUEUES(0), GENMASK(15, 0));
 
-	for (uint32_t i = 0U; i < SCH_AIRTIME_LIMITS; i++) {
-		wifi_mt7628_write(dev, SCH_AIRTIME_LIMIT(i), SCH_AIRTIME_UNLIMITED);
+	for (uint32_t i = 0U; i < MT_SCH_AIRTIME_LIMITS; i++) {
+		wifi_mt7628_write(dev, MT_SCH_AIRTIME_LIMIT(i), MT_SCH_AIRTIME_UNLIMITED);
 	}
 
-	wifi_mt7628_update(dev, SCH_CTRL, 0U, SCH_CTRL_ENABLE);
+	wifi_mt7628_update(dev, MT_SCH_CTRL, 0U, MT_SCH_CTRL_ENABLE);
 }
 
 /* Hand the firmware its calibration bytes as (offset, value) entries. */
@@ -1432,7 +1446,7 @@ static int wifi_mt7628_cal_send(const struct device *dev)
 
 	ARRAY_FOR_EACH_PTR(wifi_mt7628_cal_spans, span) {
 		for (uint16_t offset = span->first; offset < span->first + span->count; offset++) {
-			__ASSERT_NO_MSG(count < CAL_MSG_ENTRIES);
+			__ASSERT_NO_MSG(count < MT_CAL_MSG_ENTRIES);
 
 			req.entries[count].offset = sys_cpu_to_le16(offset);
 			req.entries[count].value = data->cal[offset];
@@ -1443,202 +1457,209 @@ static int wifi_mt7628_cal_send(const struct device *dev)
 	req.mode = 1U;
 	req.last_entry = count - 1U;
 
-	return wifi_mt7628_mcu_send(dev, CMD_EXTENDED, EXT_CMD_CAL_DATA, &req, sizeof(req), true);
+	return wifi_mt7628_mcu_send(dev, MT_CMD_EXTENDED, MT_EXT_CMD_CAL_DATA, &req, sizeof(req),
+				    true);
 }
 
 static void wifi_mt7628_mac_halt(const struct device *dev, bool halt)
 {
 	if (halt) {
-		wifi_mt7628_update(dev, ARB_CTRL, 0U, ARB_CTRL_TX_HALT | ARB_CTRL_RX_HALT);
-		wifi_mt7628_write(dev, ARB_TX_ENABLE, 0U);
-		wifi_mt7628_update(dev, ARB_RX_CTRL, ARB_RX_ENABLE, 0U);
+		wifi_mt7628_update(dev, MT_ARB_CTRL, 0U, MT_ARB_CTRL_TX_HALT | MT_ARB_CTRL_RX_HALT);
+		wifi_mt7628_write(dev, MT_ARB_TX_ENABLE, 0U);
+		wifi_mt7628_update(dev, MT_ARB_RX_CTRL, MT_ARB_RX_ENABLE, 0U);
 	} else {
-		wifi_mt7628_update(dev, ARB_CTRL, ARB_CTRL_TX_HALT | ARB_CTRL_RX_HALT, 0U);
-		wifi_mt7628_write(dev, ARB_TX_ENABLE, UINT32_MAX);
-		wifi_mt7628_update(dev, ARB_RX_CTRL, 0U, ARB_RX_ENABLE);
+		wifi_mt7628_update(dev, MT_ARB_CTRL, MT_ARB_CTRL_TX_HALT | MT_ARB_CTRL_RX_HALT, 0U);
+		wifi_mt7628_write(dev, MT_ARB_TX_ENABLE, UINT32_MAX);
+		wifi_mt7628_update(dev, MT_ARB_RX_CTRL, 0U, MT_ARB_RX_ENABLE);
 	}
 }
 
 static void wifi_mt7628_sta_commit(const struct device *dev, uint8_t idx, uint32_t what)
 {
-	wifi_mt7628_update(dev, STA_UPDATE, STA_UPDATE_INDEX, idx | what);
-	(void)wifi_mt7628_wait(dev, STA_UPDATE, STA_UPDATE_BUSY, 0U, 5000U);
+	wifi_mt7628_update(dev, MT_STA_UPDATE, MT_STA_UPDATE_INDEX, idx | what);
+	(void)wifi_mt7628_wait(dev, MT_STA_UPDATE, MT_STA_UPDATE_BUSY, 0U, 5000U);
 }
 
 /* The transmit record of a station may only change while data queues are held. */
 static void wifi_mt7628_sta_tx_info_clear(const struct device *dev, uint8_t idx, uint8_t first,
 					  uint8_t last)
 {
-	wifi_mt7628_update(dev, ARB_TX_DISABLE, 0U, ARB_TX_DATA);
+	wifi_mt7628_update(dev, MT_ARB_TX_DISABLE, 0U, MT_ARB_TX_DATA);
 
 	for (uint32_t word = first; word <= last; word++) {
-		wifi_mt7628_write(dev, STA_TX_INFO(idx) + word * 4U, 0U);
+		wifi_mt7628_write(dev, MT_STA_TX_INFO(idx) + word * 4U, 0U);
 	}
 
-	wifi_mt7628_sta_commit(dev, idx, STA_UPDATE_TX_INFO);
-	wifi_mt7628_update(dev, ARB_TX_ENABLE, 0U, ARB_TX_DATA);
+	wifi_mt7628_sta_commit(dev, idx, MT_STA_UPDATE_TX_INFO);
+	wifi_mt7628_update(dev, MT_ARB_TX_ENABLE, 0U, MT_ARB_TX_DATA);
 }
 
 /* Empty a station entry and link it to its records in the packet buffer. */
 static void wifi_mt7628_sta_reset(const struct device *dev, uint8_t idx)
 {
-	uint32_t tx_info = (STA_TX_INFO(idx) - TABLE_WINDOW_START) / STA_PAGE_SIZE;
-	uint32_t key = (STA_KEY(idx) - TABLE_WINDOW_START) / STA_PAGE_SIZE;
-	uint32_t stat = (STA_STAT(idx) - TABLE_WINDOW_START) / STA_PAGE_SIZE;
-	uint32_t tx_slot = idx % (STA_PAGE_SIZE / STA_TX_INFO_SIZE);
-	uint32_t key_slot = 2U * (idx % (STA_PAGE_SIZE / STA_KEY_SIZE));
-	uint32_t stat_slot = idx % (STA_PAGE_SIZE / STA_STAT_SIZE);
-	uint32_t word0 = STA_W0_MATCH_A1 | STA_W0_MATCH_A2 | STA_W0_VALID;
-	uint32_t word3 = STA_W3_KEEP_PSM;
+	uint32_t tx_info = (MT_STA_TX_INFO(idx) - MT_TABLE_WINDOW_START) / MT_STA_PAGE_SIZE;
+	uint32_t key = (MT_STA_KEY(idx) - MT_TABLE_WINDOW_START) / MT_STA_PAGE_SIZE;
+	uint32_t stat = (MT_STA_STAT(idx) - MT_TABLE_WINDOW_START) / MT_STA_PAGE_SIZE;
+	uint32_t tx_slot = idx % (MT_STA_PAGE_SIZE / MT_STA_TX_INFO_SIZE);
+	uint32_t key_slot = 2U * (idx % (MT_STA_PAGE_SIZE / MT_STA_KEY_SIZE));
+	uint32_t stat_slot = idx % (MT_STA_PAGE_SIZE / MT_STA_STAT_SIZE);
+	uint32_t word0 = MT_STA_W0_MATCH_A1 | MT_STA_W0_MATCH_A2 | MT_STA_W0_VALID;
+	uint32_t word3 = MT_STA_W3_KEEP_PSM;
 	uint32_t word4 = 0U;
 
-	word3 |= FIELD_PREP(STA_W3_TX_PAGE, tx_info);
-	word3 |= FIELD_PREP(STA_W3_TX_SLOT, tx_slot);
-	word3 |= FIELD_PREP(STA_W3_STAT_PAGE, stat);
+	word3 |= FIELD_PREP(MT_STA_W3_TX_PAGE, tx_info);
+	word3 |= FIELD_PREP(MT_STA_W3_TX_SLOT, tx_slot);
+	word3 |= FIELD_PREP(MT_STA_W3_STAT_PAGE, stat);
 
-	word4 |= FIELD_PREP(STA_W4_KEY_PAGE, key);
-	word4 |= FIELD_PREP(STA_W4_KEY_SLOT, key_slot);
-	word4 |= FIELD_PREP(STA_W4_STAT_SLOT, stat_slot);
+	word4 |= FIELD_PREP(MT_STA_W4_KEY_PAGE, key);
+	word4 |= FIELD_PREP(MT_STA_W4_KEY_SLOT, key_slot);
+	word4 |= FIELD_PREP(MT_STA_W4_STAT_SLOT, stat_slot);
 
-	(void)wifi_mt7628_wait(dev, STA_UPDATE, STA_UPDATE_BUSY, 0U, 5000U);
+	(void)wifi_mt7628_wait(dev, MT_STA_UPDATE, MT_STA_UPDATE_BUSY, 0U, 5000U);
 
-	wifi_mt7628_write(dev, STA_ENTRY(idx) + 0x0, word0);
-	wifi_mt7628_write(dev, STA_ENTRY(idx) + 0x4, 0U);
-	wifi_mt7628_write(dev, STA_ENTRY(idx) + 0x8, 0U);
+	wifi_mt7628_write(dev, MT_STA_ENTRY(idx) + 0x0, word0);
+	wifi_mt7628_write(dev, MT_STA_ENTRY(idx) + 0x4, 0U);
+	wifi_mt7628_write(dev, MT_STA_ENTRY(idx) + 0x8, 0U);
 
-	wifi_mt7628_update(dev, STA_PSM_UNLOCK, 0U, STA_PSM_UNLOCK_EN);
-	wifi_mt7628_write(dev, STA_ENTRY(idx) + 0xc, word3);
-	wifi_mt7628_write(dev, STA_ENTRY(idx) + 0x10, word4);
-	wifi_mt7628_update(dev, STA_PSM_UNLOCK, STA_PSM_UNLOCK_EN, 0U);
+	wifi_mt7628_update(dev, MT_STA_PSM_UNLOCK, 0U, MT_STA_PSM_UNLOCK_EN);
+	wifi_mt7628_write(dev, MT_STA_ENTRY(idx) + 0xc, word3);
+	wifi_mt7628_write(dev, MT_STA_ENTRY(idx) + 0x10, word4);
+	wifi_mt7628_update(dev, MT_STA_PSM_UNLOCK, MT_STA_PSM_UNLOCK_EN, 0U);
 
 	/* Block ack state, then the rate words */
-	wifi_mt7628_write(dev, STA_TX_INFO(idx) + 15U * 4U, 0U);
+	wifi_mt7628_write(dev, MT_STA_TX_INFO(idx) + 15U * 4U, 0U);
 	wifi_mt7628_sta_tx_info_clear(dev, idx, 2U, 4U);
 
-	wifi_mt7628_sta_commit(dev, idx, STA_UPDATE_RX_CLEAR);
-	wifi_mt7628_sta_commit(dev, idx, STA_UPDATE_TX_CLEAR);
-	wifi_mt7628_sta_commit(dev, idx, STA_UPDATE_ADM_CLEAR);
+	wifi_mt7628_sta_commit(dev, idx, MT_STA_UPDATE_RX_CLEAR);
+	wifi_mt7628_sta_commit(dev, idx, MT_STA_UPDATE_TX_CLEAR);
+	wifi_mt7628_sta_commit(dev, idx, MT_STA_UPDATE_ADM_CLEAR);
 }
 
 /* Give a station entry its peer address. */
 static void wifi_mt7628_sta_assign(const struct device *dev, uint8_t idx, const uint8_t *addr)
 {
-	(void)wifi_mt7628_wait(dev, STA_UPDATE, STA_UPDATE_BUSY, 0U, 5000U);
+	(void)wifi_mt7628_wait(dev, MT_STA_UPDATE, MT_STA_UPDATE_BUSY, 0U, 5000U);
 
-	wifi_mt7628_update(dev, STA_ENTRY(idx) + 0x0, 0U,
-			   FIELD_PREP(STA_W0_ADDR_HI, sys_get_le16(&addr[4])));
-	wifi_mt7628_update(dev, STA_ENTRY(idx) + 0x4, 0U, sys_get_le32(&addr[0]));
-	wifi_mt7628_update(dev, STA_ENTRY(idx) + 0x8, 0U, STA_W2_ADMISSION);
+	wifi_mt7628_update(dev, MT_STA_ENTRY(idx) + 0x0, 0U,
+			   FIELD_PREP(MT_STA_W0_ADDR_HI, sys_get_le16(&addr[4])));
+	wifi_mt7628_update(dev, MT_STA_ENTRY(idx) + 0x4, 0U, sys_get_le32(&addr[0]));
+	wifi_mt7628_update(dev, MT_STA_ENTRY(idx) + 0x8, 0U, MT_STA_W2_ADMISSION);
 
-	wifi_mt7628_sta_tx_info_clear(dev, idx, 0U, STA_TX_INFO_SIZE / 4U - 1U);
+	wifi_mt7628_sta_tx_info_clear(dev, idx, 0U, MT_STA_TX_INFO_SIZE / 4U - 1U);
 
-	for (uint32_t ofs = 0U; ofs < STA_KEY_SIZE; ofs += 4U) {
-		wifi_mt7628_write(dev, STA_KEY(idx) + ofs, 0U);
+	for (uint32_t ofs = 0U; ofs < MT_STA_KEY_SIZE; ofs += 4U) {
+		wifi_mt7628_write(dev, MT_STA_KEY(idx) + ofs, 0U);
 	}
 
-	for (uint32_t ofs = 0U; ofs < STA_STAT_SIZE; ofs += 4U) {
-		wifi_mt7628_write(dev, STA_STAT(idx) + ofs, 0U);
+	for (uint32_t ofs = 0U; ofs < MT_STA_STAT_SIZE; ofs += 4U) {
+		wifi_mt7628_write(dev, MT_STA_STAT(idx) + ofs, 0U);
 	}
 
-	wifi_mt7628_sta_commit(dev, idx, STA_UPDATE_ADM_CLEAR);
+	wifi_mt7628_sta_commit(dev, idx, MT_STA_UPDATE_ADM_CLEAR);
 }
 
 /* Give a station entry a CCMP key, or take its key away with NULL. */
 static void wifi_mt7628_sta_set_key(const struct device *dev, uint8_t idx, uint8_t key_index,
 				    uint32_t cipher, const uint8_t *key)
 {
-	uint8_t record[STA_KEY_DATA_SIZE] = {0};
+	uint8_t record[MT_STA_KEY_DATA_SIZE] = {0};
 	uint32_t valid = 0U;
 
-	if (cipher != CIPHER_NONE) {
-		memcpy(record, key, CIPHER_KEY_SIZE);
-		valid = STA_W0_KEY_VALID | FIELD_PREP(STA_W0_KEY_INDEX, key_index);
+	if (cipher != MT_CIPHER_NONE) {
+		memcpy(record, key, MT_CIPHER_KEY_SIZE);
+		valid = MT_STA_W0_KEY_VALID | FIELD_PREP(MT_STA_W0_KEY_INDEX, key_index);
 	}
 
 	/* The radio wants the receive MIC key of TKIP before the transmit one. */
-	if (cipher == CIPHER_TKIP) {
-		memcpy(&record[TKIP_RECORD_RX_MIC], &key[TKIP_KEY_RX_MIC], TKIP_MIC_KEY_SIZE);
-		memcpy(&record[TKIP_RECORD_TX_MIC], &key[TKIP_KEY_TX_MIC], TKIP_MIC_KEY_SIZE);
+	if (cipher == MT_CIPHER_TKIP) {
+		memcpy(&record[MT_TKIP_RECORD_RX_MIC], &key[MT_TKIP_KEY_RX_MIC],
+		       MT_TKIP_MIC_KEY_SIZE);
+		memcpy(&record[MT_TKIP_RECORD_TX_MIC], &key[MT_TKIP_KEY_TX_MIC],
+		       MT_TKIP_MIC_KEY_SIZE);
 	}
 
 	for (uint32_t ofs = 0U; ofs < sizeof(record); ofs += 4U) {
-		wifi_mt7628_write(dev, STA_KEY(idx) + ofs, sys_get_le32(&record[ofs]));
+		wifi_mt7628_write(dev, MT_STA_KEY(idx) + ofs, sys_get_le32(&record[ofs]));
 	}
 
-	wifi_mt7628_update(dev, STA_ENTRY(idx) + 0x8, STA_W2_CIPHER,
-			   FIELD_PREP(STA_W2_CIPHER, cipher));
-	wifi_mt7628_update(dev, STA_ENTRY(idx) + 0x0, STA_W0_KEY_VALID | STA_W0_KEY_INDEX, valid);
+	wifi_mt7628_update(dev, MT_STA_ENTRY(idx) + 0x8, MT_STA_W2_CIPHER,
+			   FIELD_PREP(MT_STA_W2_CIPHER, cipher));
+	wifi_mt7628_update(dev, MT_STA_ENTRY(idx) + 0x0, MT_STA_W0_KEY_VALID | MT_STA_W0_KEY_INDEX,
+			   valid);
 }
 
 /* Aggregation and automatic rate fallback */
 static void wifi_mt7628_agg_setup(const struct device *dev)
 {
-	uint32_t ctrl = AGG_CTRL_NO_BA_RULE;
+	uint32_t ctrl = MT_AGG_CTRL_NO_BA_RULE;
 	uint32_t retry = 0U;
-	uint32_t rate_ctrl = AGG_RATE_CTRL_DN_EN;
+	uint32_t rate_ctrl = MT_AGG_RATE_CTRL_DN_EN;
 
-	ctrl |= FIELD_PREP(AGG_CTRL_BAR_RATE, RATE_CODE_OFDM_6M);
-	ctrl |= FIELD_PREP(AGG_CTRL_CFEND_RATE, RATE_CODE_OFDM_24M);
+	ctrl |= FIELD_PREP(MT_AGG_CTRL_BAR_RATE, MT_RATE_CODE_OFDM_6M);
+	ctrl |= FIELD_PREP(MT_AGG_CTRL_CFEND_RATE, MT_RATE_CODE_OFDM_24M);
 
-	retry |= FIELD_PREP(AGG_RETRY_BAR_LIMIT, 1);
-	retry |= FIELD_PREP(AGG_RETRY_RTS_LIMIT, 15);
+	retry |= FIELD_PREP(MT_AGG_RETRY_BAR_LIMIT, 1);
+	retry |= FIELD_PREP(MT_AGG_RETRY_RTS_LIMIT, 15);
 
-	rate_ctrl |= FIELD_PREP(AGG_RATE_CTRL_DN_RATIO, 1);
-	rate_ctrl |= FIELD_PREP(AGG_RATE_CTRL_RTS_STEP, 2);
-	rate_ctrl |= FIELD_PREP(AGG_RATE_CTRL_UP_EXTRA, 4);
-	wifi_mt7628_write(dev, AGG_FRAME_LIMIT(0), AGG_FRAMES_PER_AC(24U));
-	wifi_mt7628_write(dev, AGG_FRAME_LIMIT(1), AGG_FRAMES_PER_AC(24U));
-	wifi_mt7628_write(dev, AGG_WINDOW_SIZE(0), AGG_WINDOWS(4U, 8U, 12U, 16U));
-	wifi_mt7628_write(dev, AGG_WINDOW_SIZE(1), AGG_WINDOWS(20U, 24U, 28U, 32U));
+	rate_ctrl |= FIELD_PREP(MT_AGG_RATE_CTRL_DN_RATIO, 1);
+	rate_ctrl |= FIELD_PREP(MT_AGG_RATE_CTRL_RTS_STEP, 2);
+	rate_ctrl |= FIELD_PREP(MT_AGG_RATE_CTRL_UP_EXTRA, 4);
+	wifi_mt7628_write(dev, MT_AGG_FRAME_LIMIT(0), MT_AGG_FRAMES_PER_AC(24U));
+	wifi_mt7628_write(dev, MT_AGG_FRAME_LIMIT(1), MT_AGG_FRAMES_PER_AC(24U));
+	wifi_mt7628_write(dev, MT_AGG_WINDOW_SIZE(0), MT_AGG_WINDOWS(4U, 8U, 12U, 16U));
+	wifi_mt7628_write(dev, MT_AGG_WINDOW_SIZE(1), MT_AGG_WINDOWS(20U, 24U, 28U, 32U));
 
-	wifi_mt7628_write(dev, AGG_CTRL, ctrl);
-	wifi_mt7628_write(dev, AGG_RETRY, retry);
-	wifi_mt7628_update(dev, AGG_RTS, AGG_RTS_FRAMES, FIELD_PREP(AGG_RTS_FRAMES, 3));
-	wifi_mt7628_update(dev, AGG_QUIRKS, 0U, AGG_QUIRKS_MT7628);
+	wifi_mt7628_write(dev, MT_AGG_CTRL, ctrl);
+	wifi_mt7628_write(dev, MT_AGG_RETRY, retry);
+	wifi_mt7628_update(dev, MT_AGG_RTS, MT_AGG_RTS_FRAMES, FIELD_PREP(MT_AGG_RTS_FRAMES, 3));
+	wifi_mt7628_update(dev, MT_AGG_QUIRKS, 0U, MT_AGG_QUIRKS_MT7628);
 
-	wifi_mt7628_write(dev, AGG_RATE_UP_LIMIT, AGG_RATE_STEPS(7U, 2U, 2U, 2U, 1U, 1U, 1U, 1U));
-	wifi_mt7628_write(dev, AGG_RATE_DN_LIMIT, AGG_RATE_STEPS(1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U));
-	wifi_mt7628_write(dev, AGG_RATE_CTRL, rate_ctrl);
+	wifi_mt7628_write(dev, MT_AGG_RATE_UP_LIMIT,
+			  MT_AGG_RATE_STEPS(7U, 2U, 2U, 2U, 1U, 1U, 1U, 1U));
+	wifi_mt7628_write(dev, MT_AGG_RATE_DN_LIMIT,
+			  MT_AGG_RATE_STEPS(1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U));
+	wifi_mt7628_write(dev, MT_AGG_RATE_CTRL, rate_ctrl);
 }
 
 static void wifi_mt7628_tx_setup(const struct device *dev)
 {
-	uint32_t status_batch = FIELD_PREP(TXDMA_STATUS_TIMEOUT, 1) | TXDMA_STATUS_COUNT;
-	uint32_t tx_req = TMAC_TX_REQ_MT7628;
+	uint32_t status_batch = FIELD_PREP(MT_TXDMA_STATUS_TIMEOUT, 1) | MT_TXDMA_STATUS_COUNT;
+	uint32_t tx_req = MT_TMAC_TX_REQ_MT7628;
 
-	tx_req |= FIELD_PREP(TMAC_TX_REQ_CCA, TMAC_TX_REQ_CCA_PREAMBLE);
+	tx_req |= FIELD_PREP(MT_TMAC_TX_REQ_CCA, MT_TMAC_TX_REQ_CCA_PREAMBLE);
 
-	wifi_mt7628_update(dev, TMAC_CTRL, 0U, TMAC_CTRL_SETUP);
-	wifi_mt7628_update(dev, TMAC_TX_REQ, TMAC_TX_REQ_CCA, tx_req);
-	wifi_mt7628_update(dev, TMAC_PROTECT, 0U, TMAC_PROTECT_SPE);
+	wifi_mt7628_update(dev, MT_TMAC_CTRL, 0U, MT_TMAC_CTRL_SETUP);
+	wifi_mt7628_update(dev, MT_TMAC_TX_REQ, MT_TMAC_TX_REQ_CCA, tx_req);
+	wifi_mt7628_update(dev, MT_TMAC_PROTECT, 0U, MT_TMAC_PROTECT_SPE);
 
-	wifi_mt7628_write(dev, TXDMA_STATUS_MCU, status_batch);
-	wifi_mt7628_write(dev, TXDMA_STATUS_HOST, status_batch | TXDMA_STATUS_QUEUES);
+	wifi_mt7628_write(dev, MT_TXDMA_STATUS_MCU, status_batch);
+	wifi_mt7628_write(dev, MT_TXDMA_STATUS_HOST, status_batch | MT_TXDMA_STATUS_QUEUES);
 
-	wifi_mt7628_write(dev, TX_TEMPLATE(1), 0U);
-	wifi_mt7628_write(dev, TX_TEMPLATE(2), 0U);
-	wifi_mt7628_write(dev, TX_TEMPLATE(3), FIELD_PREP(TXD3_ATTEMPTS, TXD3_ATTEMPTS_MAX));
-	wifi_mt7628_write(dev, TX_TEMPLATE(4), 0U);
-	wifi_mt7628_write(dev, TX_TEMPLATE(5), TXD5_SW_POWER_SAVE);
+	wifi_mt7628_write(dev, MT_TX_TEMPLATE(1), 0U);
+	wifi_mt7628_write(dev, MT_TX_TEMPLATE(2), 0U);
+	wifi_mt7628_write(dev, MT_TX_TEMPLATE(3),
+			  FIELD_PREP(MT_TXD3_ATTEMPTS, MT_TXD3_ATTEMPTS_MAX));
+	wifi_mt7628_write(dev, MT_TX_TEMPLATE(4), 0U);
+	wifi_mt7628_write(dev, MT_TX_TEMPLATE(5), MT_TXD5_SW_POWER_SAVE);
 }
 
 /* Received frames go to the host with all their status groups. */
 static void wifi_mt7628_rx_setup(const struct device *dev)
 {
-	wifi_mt7628_write(dev, RXDMA_CTRL,
-			  RXDMA_CTRL_DROP_VEC | FIELD_PREP(RXDMA_CTRL_MAX_LEN, 4096));
-	wifi_mt7628_update(dev, RXDMA_VEC_DEST, BIT(0), BIT(13));
-	wifi_mt7628_update(dev, RXDMA_TIMING_DEST, BIT(1) | BIT(0), BIT(13));
-	wifi_mt7628_update(dev, RXDMA_MCU_INFO, 0U, RXDMA_MCU_INFO_GROUPS);
-	wifi_mt7628_write(dev, RXDMA_FRAME_DEST, RXDMA_FRAME_DEST_HOST);
-	wifi_mt7628_update(dev, RXFIFO_INFO, 0U, RXFIFO_INFO_GROUPS);
+	wifi_mt7628_write(dev, MT_RXDMA_CTRL,
+			  MT_RXDMA_CTRL_DROP_VEC | FIELD_PREP(MT_RXDMA_CTRL_MAX_LEN, 4096));
+	wifi_mt7628_update(dev, MT_RXDMA_VEC_DEST, BIT(0), BIT(13));
+	wifi_mt7628_update(dev, MT_RXDMA_TIMING_DEST, BIT(1) | BIT(0), BIT(13));
+	wifi_mt7628_update(dev, MT_RXDMA_MCU_INFO, 0U, MT_RXDMA_MCU_INFO_GROUPS);
+	wifi_mt7628_write(dev, MT_RXDMA_FRAME_DEST, MT_RXDMA_FRAME_DEST_HOST);
+	wifi_mt7628_update(dev, MT_RXFIFO_INFO, 0U, MT_RXFIFO_INFO_GROUPS);
 
-	wifi_mt7628_update(dev, RMAC_TIMING_MEAS, RMAC_TIMING_MEAS_EN, 0U);
-	wifi_mt7628_update(dev, RMAC_CTRL, RMAC_CTRL_BSS_MASK,
-			   RMAC_CTRL_LONG_LEN | FIELD_PREP(RMAC_CTRL_BSS_MASK, 2));
-	wifi_mt7628_update(dev, RMAC_LEN_LIMIT, RMAC_LEN_LIMIT_MASK, RMAC_LEN_LIMIT_VALUE);
-	wifi_mt7628_write(dev, RMAC_FILTER_EXT, 0U);
-	wifi_mt7628_write(dev, TMAC_RX_REQ_DELAY, 4U);
+	wifi_mt7628_update(dev, MT_RMAC_TIMING_MEAS, MT_RMAC_TIMING_MEAS_EN, 0U);
+	wifi_mt7628_update(dev, MT_RMAC_CTRL, MT_RMAC_CTRL_BSS_MASK,
+			   MT_RMAC_CTRL_LONG_LEN | FIELD_PREP(MT_RMAC_CTRL_BSS_MASK, 2));
+	wifi_mt7628_update(dev, MT_RMAC_LEN_LIMIT, MT_RMAC_LEN_LIMIT_MASK, MT_RMAC_LEN_LIMIT_VALUE);
+	wifi_mt7628_write(dev, MT_RMAC_FILTER_EXT, 0U);
+	wifi_mt7628_write(dev, MT_TMAC_RX_REQ_DELAY, 4U);
 }
 
 static void wifi_mt7628_mac_setup(const struct device *dev)
@@ -1653,57 +1674,61 @@ static void wifi_mt7628_mac_setup(const struct device *dev)
 	wifi_mt7628_tx_setup(dev);
 	wifi_mt7628_rx_setup(dev);
 
-	wifi_mt7628_update(dev, STA_RX_MOVE, 0U, STA_RX_MOVE_MODE);
-	wifi_mt7628_update(dev, SEC_CTRL, SEC_CTRL_RESET, 0U);
-	wifi_mt7628_update(dev, LPON_BSS_MODE, LPON_BSS_MODE_MASK,
-			   FIELD_PREP(LPON_BSS_MODE_MASK, 2));
-	wifi_mt7628_update(dev, LPON_SUB_BEACON, LPON_SUB_BEACON_TIME, 5U * (20U + 4096U));
+	wifi_mt7628_update(dev, MT_STA_RX_MOVE, 0U, MT_STA_RX_MOVE_MODE);
+	wifi_mt7628_update(dev, MT_SEC_CTRL, MT_SEC_CTRL_RESET, 0U);
+	wifi_mt7628_update(dev, MT_LPON_BSS_MODE, MT_LPON_BSS_MODE_MASK,
+			   FIELD_PREP(MT_LPON_BSS_MODE_MASK, 2));
+	wifi_mt7628_update(dev, MT_LPON_SUB_BEACON, MT_LPON_SUB_BEACON_TIME, 5U * (20U + 4096U));
 
-	rx_streams = FIELD_PREP(RMAC_STREAMS_SMPS, 3);
-	rx_streams |= FIELD_PREP(RMAC_STREAMS_RX, BIT_MASK(data->streams));
-	wifi_mt7628_update(dev, RMAC_STREAMS, RMAC_STREAMS_SMPS | RMAC_STREAMS_RX, rx_streams);
-	wifi_mt7628_update(dev, TMAC_CTRL, TMAC_CTRL_TX_STREAMS,
-			   FIELD_PREP(TMAC_CTRL_TX_STREAMS, data->streams - 1U));
+	rx_streams = FIELD_PREP(MT_RMAC_STREAMS_SMPS, 3);
+	rx_streams |= FIELD_PREP(MT_RMAC_STREAMS_RX, BIT_MASK(data->streams));
+	wifi_mt7628_update(dev, MT_RMAC_STREAMS, MT_RMAC_STREAMS_SMPS | MT_RMAC_STREAMS_RX,
+			   rx_streams);
+	wifi_mt7628_update(dev, MT_TMAC_CTRL, MT_TMAC_CTRL_TX_STREAMS,
+			   FIELD_PREP(MT_TMAC_CTRL_TX_STREAMS, data->streams - 1U));
 
-	wifi_mt7628_write(dev, TABLE_WINDOW_SELECT, TABLE_WINDOW_TARGET);
-	for (uint32_t idx = 0U; idx < STA_COUNT; idx++) {
+	wifi_mt7628_write(dev, MT_TABLE_WINDOW_SELECT, MT_TABLE_WINDOW_TARGET);
+	for (uint32_t idx = 0U; idx < MT_STA_COUNT; idx++) {
 		wifi_mt7628_sta_reset(dev, idx);
 	}
 
-	wifi_mt7628_sta_assign(dev, STA_BROADCAST, broadcast);
+	wifi_mt7628_sta_assign(dev, MT_STA_BROADCAST, broadcast);
 
 	/* Take beacons and broadcasts of any network, but no control frames. */
-	accept = RMAC_DROP_STBC_MULTI | RMAC_DROP_PROBE_REQ | RMAC_DROP_MCAST | RMAC_DROP_BCAST;
-	accept |= RMAC_DROP_MCAST_MISS | RMAC_DROP_A2_BSSID | RMAC_DROP_BEACON | RMAC_DROP_REPORT;
-	accept |= RMAC_DROP_DUPLICATE | RMAC_DROP_OTHER_BSS | RMAC_DROP_CTL_UNKNOWN;
+	accept = MT_RMAC_DROP_STBC_MULTI | MT_RMAC_DROP_PROBE_REQ | MT_RMAC_DROP_MCAST |
+		 MT_RMAC_DROP_BCAST;
+	accept |= MT_RMAC_DROP_MCAST_MISS | MT_RMAC_DROP_A2_BSSID | MT_RMAC_DROP_BEACON |
+		  MT_RMAC_DROP_REPORT;
+	accept |= MT_RMAC_DROP_DUPLICATE | MT_RMAC_DROP_OTHER_BSS | MT_RMAC_DROP_CTL_UNKNOWN;
 
-	drop = RMAC_DROP_BAD_FCS | RMAC_DROP_A3_ADDR | RMAC_DROP_A3_BSSID | RMAC_DROP_CTL_OTHER;
-	drop |= RMAC_DROP_CTS | RMAC_DROP_RTS | RMAC_DROP_OTHER_TIM | RMAC_DROP_NDPA;
+	drop = MT_RMAC_DROP_BAD_FCS | MT_RMAC_DROP_A3_ADDR | MT_RMAC_DROP_A3_BSSID |
+	       MT_RMAC_DROP_CTL_OTHER;
+	drop |= MT_RMAC_DROP_CTS | MT_RMAC_DROP_RTS | MT_RMAC_DROP_OTHER_TIM | MT_RMAC_DROP_NDPA;
 
-	wifi_mt7628_update(dev, RMAC_FILTER, accept, drop);
+	wifi_mt7628_update(dev, MT_RMAC_FILTER, accept, drop);
 
-	wifi_mt7628_write(dev, RMAC_OWN_ADDR_LO(0), sys_get_le32(&data->mac_addr[0]));
-	wifi_mt7628_write(dev, RMAC_OWN_ADDR_HI(0),
-			  sys_get_le16(&data->mac_addr[4]) | RMAC_OWN_ADDR_VALID);
+	wifi_mt7628_write(dev, MT_RMAC_OWN_ADDR_LO(0), sys_get_le32(&data->mac_addr[0]));
+	wifi_mt7628_write(dev, MT_RMAC_OWN_ADDR_HI(0),
+			  sys_get_le16(&data->mac_addr[4]) | MT_RMAC_OWN_ADDR_VALID);
 }
 
 /* Highest power the calibration data allows, in half dBm */
 static uint8_t wifi_mt7628_cal_max_power(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	int32_t power = data->cal[CAL_TARGET_PWR] & CAL_PWR_VALUE;
+	int32_t power = data->cal[MT_CAL_TARGET_PWR] & MT_CAL_PWR_VALUE;
 	int32_t boost = 0;
-	uint8_t boosted = CAL_PWR_VALID | CAL_PWR_POSITIVE;
+	uint8_t boosted = MT_CAL_PWR_VALID | MT_CAL_PWR_POSITIVE;
 
-	if ((data->cal[CAL_TARGET_PWR] & CAL_TARGET_NEGATIVE) != 0U) {
+	if ((data->cal[MT_CAL_TARGET_PWR] & MT_CAL_TARGET_NEGATIVE) != 0U) {
 		power = -power;
 	}
 
-	for (size_t i = 0U; i < CAL_RATE_PWR_LEN; i++) {
-		uint8_t delta = data->cal[CAL_RATE_PWR + i];
+	for (size_t i = 0U; i < MT_CAL_RATE_PWR_LEN; i++) {
+		uint8_t delta = data->cal[MT_CAL_RATE_PWR + i];
 
 		if ((delta & boosted) == boosted) {
-			boost = MAX(boost, (int32_t)(delta & CAL_PWR_VALUE));
+			boost = MAX(boost, (int32_t)(delta & MT_CAL_PWR_VALUE));
 		}
 	}
 
@@ -1722,36 +1747,36 @@ static int wifi_mt7628_set_channel(const struct device *dev, uint8_t channel)
 	};
 	struct wifi_mt7628_power_req power_req = {
 		.channel = channel,
-		.tssi = data->cal[CAL_TSSI],
-		.temp_comp = data->cal[CAL_TEMP_COMP],
-		.target_power = {data->cal[CAL_TARGET_PWR], data->cal[CAL_TARGET_PWR_1]},
-		.bw40_delta = data->cal[CAL_BW40_DELTA],
+		.tssi = data->cal[MT_CAL_TSSI],
+		.temp_comp = data->cal[MT_CAL_TEMP_COMP],
+		.target_power = {data->cal[MT_CAL_TARGET_PWR], data->cal[MT_CAL_TARGET_PWR_1]},
+		.bw40_delta = data->cal[MT_CAL_BW40_DELTA],
 	};
 	int ret;
 
 	memset(chan_req.power, wifi_mt7628_cal_max_power(dev), sizeof(chan_req.power));
 
-	memcpy(power_req.rate_delta, &data->cal[CAL_RATE_PWR], sizeof(power_req.rate_delta));
-	memcpy(power_req.channel_delta[0], &data->cal[CAL_CHAN_DELTA_0], CAL_CHAN_DELTA_LEN);
-	memcpy(power_req.channel_delta[1], &data->cal[CAL_CHAN_DELTA_1], CAL_CHAN_DELTA_LEN);
-	memcpy(power_req.temp_steps, &data->cal[CAL_TEMP_STEPS], sizeof(power_req.temp_steps));
+	memcpy(power_req.rate_delta, &data->cal[MT_CAL_RATE_PWR], sizeof(power_req.rate_delta));
+	memcpy(power_req.channel_delta[0], &data->cal[MT_CAL_CHAN_DELTA_0], MT_CAL_CHAN_DELTA_LEN);
+	memcpy(power_req.channel_delta[1], &data->cal[MT_CAL_CHAN_DELTA_1], MT_CAL_CHAN_DELTA_LEN);
+	memcpy(power_req.temp_steps, &data->cal[MT_CAL_TEMP_STEPS], sizeof(power_req.temp_steps));
 
 	wifi_mt7628_mac_halt(dev, true);
-	wifi_mt7628_update(dev, AGG_BANDWIDTH, AGG_BANDWIDTH_MODE, 0U);
+	wifi_mt7628_update(dev, MT_AGG_BANDWIDTH, MT_AGG_BANDWIDTH_MODE, 0U);
 
-	ret = wifi_mt7628_mcu_send(dev, CMD_EXTENDED, EXT_CMD_CHANNEL, &chan_req, sizeof(chan_req),
-				   true);
+	ret = wifi_mt7628_mcu_send(dev, MT_CMD_EXTENDED, MT_EXT_CMD_CHANNEL, &chan_req,
+				   sizeof(chan_req), true);
 	if (ret == 0) {
-		ret = wifi_mt7628_mcu_send(dev, CMD_EXTENDED, EXT_CMD_TX_POWER, &power_req,
+		ret = wifi_mt7628_mcu_send(dev, MT_CMD_EXTENDED, MT_EXT_CMD_TX_POWER, &power_req,
 					   sizeof(power_req), true);
 	}
 
 	if (ret == 0) {
-		wifi_mt7628_write(dev, RMAC_CHANNEL, (channel - 1U) << 1);
-		wifi_mt7628_write(dev, TMAC_TIMEOUT_CCK, TMAC_TIMEOUT(231U, 48U));
-		wifi_mt7628_write(dev, TMAC_TIMEOUT_OFDM, TMAC_TIMEOUT(60U, 24U));
-		wifi_mt7628_write(dev, TMAC_IFS,
-				  TMAC_IFS_VALUE(360U, 2U, SIFS_TIME_US, SLOT_TIME_US));
+		wifi_mt7628_write(dev, MT_RMAC_CHANNEL, (channel - 1U) << 1);
+		wifi_mt7628_write(dev, MT_TMAC_TIMEOUT_CCK, MT_TMAC_TIMEOUT(231U, 48U));
+		wifi_mt7628_write(dev, MT_TMAC_TIMEOUT_OFDM, MT_TMAC_TIMEOUT(60U, 24U));
+		wifi_mt7628_write(dev, MT_TMAC_IFS,
+				  MT_TMAC_IFS_VALUE(360U, 2U, MT_SIFS_TIME_US, MT_SLOT_TIME_US));
 	}
 
 	wifi_mt7628_mac_halt(dev, false);
@@ -1763,14 +1788,14 @@ static int wifi_mt7628_scan_probe(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_probe_req req = {
-		.frame_control = {FIELD_PREP(DOT11_FC_TYPE_SUBTYPE, DOT11_FC_PROBE_REQ)},
+		.frame_control = {FIELD_PREP(MT_DOT11_FC_TYPE_SUBTYPE, MT_DOT11_FC_PROBE_REQ)},
 		.receiver = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff},
 		.bssid = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff},
-		.ssid_ie = {DOT11_IE_SSID, 0},
-		.rates_ie = {DOT11_IE_RATES, sizeof(req.rates)},
-		.rates = DOT11_RATES,
-		.ext_rates_ie = {DOT11_IE_EXT_RATES, sizeof(req.ext_rates)},
-		.ext_rates = DOT11_EXT_RATES,
+		.ssid_ie = {MT_DOT11_IE_SSID, 0},
+		.rates_ie = {MT_DOT11_IE_RATES, sizeof(req.rates)},
+		.rates = MT_DOT11_RATES,
+		.ext_rates_ie = {MT_DOT11_IE_EXT_RATES, sizeof(req.ext_rates)},
+		.ext_rates = MT_DOT11_EXT_RATES,
 	};
 
 	memcpy(req.sender, data->mac_addr, sizeof(req.sender));
@@ -1805,7 +1830,7 @@ static void wifi_mt7628_scan_work(struct k_work *work)
 	const struct device *dev = data->dev;
 	int ret;
 
-	if (data->scan_channel == SCAN_LAST_CHANNEL) {
+	if (data->scan_channel == MT_SCAN_LAST_CHANNEL) {
 		wifi_mt7628_scan_finish(dev, 0);
 		return;
 	}
@@ -1825,7 +1850,7 @@ static void wifi_mt7628_scan_work(struct k_work *work)
 		}
 	}
 
-	k_work_schedule(&data->scan_work, SCAN_DWELL);
+	k_work_schedule(&data->scan_work, MT_SCAN_DWELL);
 }
 
 static int wifi_mt7628_scan(const struct device *dev, struct net_if *iface,
@@ -1854,9 +1879,9 @@ static uint8_t *wifi_mt7628_ie_put(uint8_t *ie, uint8_t id, const void *body, si
 {
 	ie[0] = id;
 	ie[1] = len;
-	memcpy(&ie[DOT11_IE_HDR_SIZE], body, len);
+	memcpy(&ie[MT_DOT11_IE_HDR_SIZE], body, len);
 
-	return &ie[DOT11_IE_HDR_SIZE + len];
+	return &ie[MT_DOT11_IE_HDR_SIZE + len];
 }
 
 /* Fill the header of a management frame for the access point. */
@@ -1866,7 +1891,7 @@ static void wifi_mt7628_link_hdr(const struct device *dev, struct wifi_mt7628_do
 	struct wifi_mt7628_data *data = dev->data;
 
 	*hdr = (struct wifi_mt7628_dot11_hdr){
-		.frame_control = {FIELD_PREP(DOT11_FC_TYPE_SUBTYPE, subtype)},
+		.frame_control = {FIELD_PREP(MT_DOT11_FC_TYPE_SUBTYPE, subtype)},
 	};
 	memcpy(hdr->receiver, data->bss.mac, sizeof(hdr->receiver));
 	memcpy(hdr->sender, data->mac_addr, sizeof(hdr->sender));
@@ -1876,11 +1901,11 @@ static void wifi_mt7628_link_hdr(const struct device *dev, struct wifi_mt7628_do
 static int wifi_mt7628_link_auth(const struct device *dev)
 {
 	struct wifi_mt7628_auth auth = {
-		.algorithm = sys_cpu_to_le16(DOT11_AUTH_OPEN),
+		.algorithm = sys_cpu_to_le16(MT_DOT11_AUTH_OPEN),
 		.step = sys_cpu_to_le16(1),
 	};
 
-	wifi_mt7628_link_hdr(dev, &auth.hdr, DOT11_FC_AUTH);
+	wifi_mt7628_link_hdr(dev, &auth.hdr, MT_DOT11_FC_AUTH);
 
 	return wifi_mt7628_tx_frame(dev, &auth, sizeof(auth));
 }
@@ -1889,28 +1914,28 @@ static int wifi_mt7628_link_auth(const struct device *dev)
 static int wifi_mt7628_link_assoc(const struct device *dev, const uint8_t *extra_ies,
 				  size_t extra_len)
 {
-	static const uint8_t rates[] = DOT11_RATES;
-	static const uint8_t ext_rates[] = DOT11_EXT_RATES;
+	static const uint8_t rates[] = MT_DOT11_RATES;
+	static const uint8_t ext_rates[] = MT_DOT11_EXT_RATES;
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_assoc_req *req = &data->assoc_req;
-	uint16_t capability = DOT11_CAP_ESS | DOT11_CAP_SHORT_SLOT;
+	uint16_t capability = MT_DOT11_CAP_ESS | MT_DOT11_CAP_SHORT_SLOT;
 	uint8_t *ie = req->ies;
 
-	if (extra_len > ASSOC_EXTRA_IES_MAX) {
+	if (extra_len > MT_ASSOC_EXTRA_IES_MAX) {
 		return -EMSGSIZE;
 	}
 
 	if (data->bss.security != WIFI_SECURITY_TYPE_NONE) {
-		capability |= DOT11_CAP_PRIVACY;
+		capability |= MT_DOT11_CAP_PRIVACY;
 	}
 
-	wifi_mt7628_link_hdr(dev, &req->hdr, DOT11_FC_ASSOC_REQ);
+	wifi_mt7628_link_hdr(dev, &req->hdr, MT_DOT11_FC_ASSOC_REQ);
 	req->capability = sys_cpu_to_le16(capability);
 	req->listen_interval = sys_cpu_to_le16(1);
 
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_SSID, data->bss.ssid, data->bss.ssid_length);
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_RATES, rates, sizeof(rates));
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_SSID, data->bss.ssid, data->bss.ssid_length);
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_RATES, rates, sizeof(rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
 
 	if (extra_len > 0U) {
 		memcpy(ie, extra_ies, extra_len);
@@ -1928,7 +1953,7 @@ static int wifi_mt7628_link_deauth(const struct device *dev, uint16_t reason)
 		.reason = sys_cpu_to_le16(reason),
 	};
 
-	wifi_mt7628_link_hdr(dev, &deauth.hdr, DOT11_FC_DEAUTH);
+	wifi_mt7628_link_hdr(dev, &deauth.hdr, MT_DOT11_FC_DEAUTH);
 
 	return wifi_mt7628_tx_frame(dev, &deauth, sizeof(deauth));
 }
@@ -1937,22 +1962,22 @@ static int wifi_mt7628_link_deauth(const struct device *dev, uint16_t reason)
 static void wifi_mt7628_set_bssid(const struct device *dev, const uint8_t *bssid)
 {
 	if (bssid == NULL) {
-		wifi_mt7628_write(dev, RMAC_BSSID_LO(0), 0U);
-		wifi_mt7628_write(dev, RMAC_BSSID_HI(0), 0U);
+		wifi_mt7628_write(dev, MT_RMAC_BSSID_LO(0), 0U);
+		wifi_mt7628_write(dev, MT_RMAC_BSSID_HI(0), 0U);
 		return;
 	}
 
-	wifi_mt7628_write(dev, RMAC_BSSID_LO(0), sys_get_le32(&bssid[0]));
-	wifi_mt7628_write(dev, RMAC_BSSID_HI(0), sys_get_le16(&bssid[4]) | RMAC_BSSID_VALID);
+	wifi_mt7628_write(dev, MT_RMAC_BSSID_LO(0), sys_get_le32(&bssid[0]));
+	wifi_mt7628_write(dev, MT_RMAC_BSSID_HI(0), sys_get_le16(&bssid[4]) | MT_RMAC_BSSID_VALID);
 }
 
 /* Forget the network and its keys. Returns whether the network had been joined. */
 static bool wifi_mt7628_link_reset(const struct device *dev)
 {
 	struct wifi_mt7628_data *data = dev->data;
-	bool was_connected = data->link_state == LINK_CONNECTED;
+	bool was_connected = data->link_state == MT_LINK_CONNECTED;
 
-	data->link_state = LINK_IDLE;
+	data->link_state = MT_LINK_IDLE;
 	data->key_set = false;
 
 #ifdef CONFIG_WIFI_MT7628_AP
@@ -1963,8 +1988,8 @@ static bool wifi_mt7628_link_reset(const struct device *dev)
 #endif
 
 	wifi_mt7628_set_bssid(dev, NULL);
-	wifi_mt7628_sta_set_key(dev, STA_AP, 0U, CIPHER_NONE, NULL);
-	wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, CIPHER_NONE, NULL);
+	wifi_mt7628_sta_set_key(dev, MT_STA_AP, 0U, MT_CIPHER_NONE, NULL);
+	wifi_mt7628_sta_set_key(dev, MT_STA_BROADCAST, 0U, MT_CIPHER_NONE, NULL);
 
 	if (was_connected) {
 		net_if_carrier_off(data->iface);
@@ -1998,26 +2023,26 @@ static void wifi_mt7628_link_work(struct k_work *work)
 	enum wifi_mt7628_link_event event = data->link_event;
 	int ret;
 
-	data->link_event = LINK_EVENT_TIMER;
+	data->link_event = MT_LINK_EVENT_TIMER;
 
 	switch (event) {
-	case LINK_EVENT_DISCONNECT:
-		if (data->link_state >= LINK_AUTHENTICATING) {
-			(void)wifi_mt7628_link_deauth(dev, DOT11_REASON_LEAVING);
+	case MT_LINK_EVENT_DISCONNECT:
+		if (data->link_state >= MT_LINK_AUTHENTICATING) {
+			(void)wifi_mt7628_link_deauth(dev, MT_DOT11_REASON_LEAVING);
 		}
 
 		wifi_mt7628_link_down(dev, WIFI_REASON_DISCONN_SUCCESS);
 		return;
-	case LINK_EVENT_REFUSED:
-	case LINK_EVENT_AP_LEFT:
+	case MT_LINK_EVENT_REFUSED:
+	case MT_LINK_EVENT_AP_LEFT:
 		wifi_mt7628_link_down(dev, WIFI_REASON_DISCONN_AP_LEAVING);
 		return;
-	case LINK_EVENT_AUTH_OK:
-		data->link_state = LINK_ASSOCIATING;
+	case MT_LINK_EVENT_AUTH_OK:
+		data->link_state = MT_LINK_ASSOCIATING;
 		data->link_attempts = 0U;
 		break;
-	case LINK_EVENT_ASSOC_OK:
-		data->link_state = LINK_CONNECTED;
+	case MT_LINK_EVENT_ASSOC_OK:
+		data->link_state = MT_LINK_CONNECTED;
 		data->beacon_time = k_uptime_get();
 		net_if_carrier_on(data->iface);
 		wifi_mgmt_raise_connect_result_event(data->iface, WIFI_STATUS_CONN_SUCCESS);
@@ -2027,16 +2052,16 @@ static void wifi_mt7628_link_work(struct k_work *work)
 	}
 
 	switch (data->link_state) {
-	case LINK_AUTHENTICATING:
-	case LINK_ASSOCIATING:
-		if (data->link_attempts == LINK_ATTEMPTS) {
+	case MT_LINK_AUTHENTICATING:
+	case MT_LINK_ASSOCIATING:
+		if (data->link_attempts == MT_LINK_ATTEMPTS) {
 			wifi_mt7628_link_down(dev, WIFI_REASON_DISCONN_UNSPECIFIED);
 			return;
 		}
 
 		data->link_attempts++;
 
-		if (data->link_state == LINK_AUTHENTICATING) {
+		if (data->link_state == MT_LINK_AUTHENTICATING) {
 			ret = wifi_mt7628_link_auth(dev);
 		} else {
 			ret = wifi_mt7628_link_assoc(dev, NULL, 0U);
@@ -2046,13 +2071,13 @@ static void wifi_mt7628_link_work(struct k_work *work)
 			LOG_WRN("Request to the access point not sent (%d)", ret);
 		}
 
-		k_work_reschedule(&data->link_work, LINK_REPLY_TIMEOUT);
+		k_work_reschedule(&data->link_work, MT_LINK_REPLY_TIMEOUT);
 		break;
-	case LINK_CONNECTED:
-		if (k_uptime_get() - data->beacon_time > LINK_BEACON_TIMEOUT_MS) {
+	case MT_LINK_CONNECTED:
+		if (k_uptime_get() - data->beacon_time > MT_LINK_BEACON_TIMEOUT_MS) {
 #ifdef CONFIG_WIFI_NM_WPA_SUPPLICANT
 			if (data->supp_ctx != NULL) {
-				wifi_mt7628_supp_link_lost(dev, NULL, DOT11_REASON_LEAVING);
+				wifi_mt7628_supp_link_lost(dev, NULL, MT_DOT11_REASON_LEAVING);
 				return;
 			}
 #endif
@@ -2060,7 +2085,7 @@ static void wifi_mt7628_link_work(struct k_work *work)
 			return;
 		}
 
-		k_work_reschedule(&data->link_work, LINK_CHECK_PERIOD);
+		k_work_reschedule(&data->link_work, MT_LINK_CHECK_PERIOD);
 		break;
 	default:
 		break;
@@ -2081,8 +2106,8 @@ static int wifi_mt7628_link_tune(const struct device *dev)
 	data->channel = data->bss.channel;
 
 	wifi_mt7628_set_bssid(dev, data->bss.mac);
-	wifi_mt7628_sta_reset(dev, STA_AP);
-	wifi_mt7628_sta_assign(dev, STA_AP, data->bss.mac);
+	wifi_mt7628_sta_reset(dev, MT_STA_AP);
+	wifi_mt7628_sta_assign(dev, MT_STA_AP, data->bss.mac);
 
 	return 0;
 }
@@ -2097,9 +2122,9 @@ static void wifi_mt7628_link_join(const struct device *dev)
 		return;
 	}
 
-	data->link_state = LINK_AUTHENTICATING;
+	data->link_state = MT_LINK_AUTHENTICATING;
 	data->link_attempts = 0U;
-	data->link_event = LINK_EVENT_TIMER;
+	data->link_event = MT_LINK_EVENT_TIMER;
 	k_work_reschedule(&data->link_work, K_NO_WAIT);
 }
 
@@ -2112,7 +2137,7 @@ static void wifi_mt7628_link_candidate(struct net_if *iface, int status,
 
 	ARG_UNUSED(status);
 
-	if (data->link_state != LINK_SEARCHING) {
+	if (data->link_state != MT_LINK_SEARCHING) {
 		return;
 	}
 
@@ -2139,7 +2164,7 @@ static void wifi_mt7628_link_candidate(struct net_if *iface, int status,
 	}
 
 	if (!data->bss_found) {
-		data->link_state = LINK_IDLE;
+		data->link_state = MT_LINK_IDLE;
 		wifi_mgmt_raise_connect_result_event(iface, WIFI_STATUS_CONN_AP_NOT_FOUND);
 		return;
 	}
@@ -2156,11 +2181,11 @@ static int wifi_mt7628_connect(const struct device *dev, struct net_if *iface,
 		return -ENOTSUP;
 	}
 
-	if (params->ssid_length == 0U || params->ssid_length > DOT11_SSID_MAX) {
+	if (params->ssid_length == 0U || params->ssid_length > MT_DOT11_SSID_MAX) {
 		return -EINVAL;
 	}
 
-	if (data->link_state != LINK_IDLE || data->scan_cb != NULL) {
+	if (data->link_state != MT_LINK_IDLE || data->scan_cb != NULL) {
 		return -EBUSY;
 	}
 
@@ -2173,7 +2198,7 @@ static int wifi_mt7628_connect(const struct device *dev, struct net_if *iface,
 	data->bss = (struct wifi_scan_result){.ssid_length = params->ssid_length};
 	memcpy(data->bss.ssid, params->ssid, params->ssid_length);
 	data->bss_found = false;
-	data->link_state = LINK_SEARCHING;
+	data->link_state = MT_LINK_SEARCHING;
 
 	return wifi_mt7628_scan(dev, iface, NULL, wifi_mt7628_link_candidate);
 }
@@ -2184,11 +2209,11 @@ static int wifi_mt7628_disconnect(const struct device *dev, struct net_if *iface
 
 	ARG_UNUSED(iface);
 
-	if (data->link_state == LINK_IDLE) {
+	if (data->link_state == MT_LINK_IDLE) {
 		return -EALREADY;
 	}
 
-	data->link_event = LINK_EVENT_DISCONNECT;
+	data->link_event = MT_LINK_EVENT_DISCONNECT;
 	k_work_reschedule(&data->link_work, K_NO_WAIT);
 
 	return 0;
@@ -2211,16 +2236,16 @@ static int wifi_mt7628_iface_status(const struct device *dev, struct net_if *ifa
 	status->iface_mode = WIFI_MODE_INFRA;
 
 	switch (data->link_state) {
-	case LINK_SEARCHING:
+	case MT_LINK_SEARCHING:
 		status->state = WIFI_STATE_SCANNING;
 		break;
-	case LINK_AUTHENTICATING:
+	case MT_LINK_AUTHENTICATING:
 		status->state = WIFI_STATE_AUTHENTICATING;
 		break;
-	case LINK_ASSOCIATING:
+	case MT_LINK_ASSOCIATING:
 		status->state = WIFI_STATE_ASSOCIATING;
 		break;
-	case LINK_CONNECTED:
+	case MT_LINK_CONNECTED:
 		status->state = WIFI_STATE_COMPLETED;
 		status->ssid_len = data->bss.ssid_length;
 		memcpy(status->ssid, data->bss.ssid, data->bss.ssid_length);
@@ -2246,7 +2271,7 @@ static int wifi_mt7628_iface_status(const struct device *dev, struct net_if *ifa
 static int wifi_mt7628_tx_eth(const struct device *dev, struct net_pkt *pkt, bool from_ap,
 			      bool more_data)
 {
-	static const uint8_t snap_header[] = LLC_SNAP_HEADER;
+	static const uint8_t snap_header[] = MT_LLC_SNAP_HEADER;
 	struct wifi_mt7628_data *data = dev->data;
 	size_t len = net_pkt_get_len(pkt);
 	struct wifi_mt7628_dot11_hdr *hdr;
@@ -2283,22 +2308,23 @@ static int wifi_mt7628_tx_eth(const struct device *dev, struct net_pkt *pkt, boo
 	}
 
 	*hdr = (struct wifi_mt7628_dot11_hdr){
-		.frame_control = {FIELD_PREP(DOT11_FC_TYPE, DOT11_TYPE_DATA)},
+		.frame_control = {FIELD_PREP(MT_DOT11_FC_TYPE, MT_DOT11_TYPE_DATA)},
 	};
 
 	if (from_ap) {
-		hdr->frame_control[1] = DOT11_FC_FROM_AP | (more_data ? DOT11_FC_MORE_DATA : 0U);
+		hdr->frame_control[1] =
+			MT_DOT11_FC_FROM_AP | (more_data ? MT_DOT11_FC_MORE_DATA : 0U);
 		memcpy(hdr->receiver, &eth.dst, sizeof(hdr->receiver));
 		memcpy(hdr->sender, data->mac_addr, sizeof(hdr->sender));
 		memcpy(hdr->addr3, &eth.src, sizeof(hdr->addr3));
 	} else {
-		hdr->frame_control[1] = DOT11_FC_TO_AP;
+		hdr->frame_control[1] = MT_DOT11_FC_TO_AP;
 		memcpy(hdr->receiver, data->bss.mac, sizeof(hdr->receiver));
 		memcpy(hdr->sender, &eth.src, sizeof(hdr->sender));
 		memcpy(hdr->addr3, &eth.dst, sizeof(hdr->addr3));
 
 		if (data->key_set) {
-			hdr->frame_control[1] |= DOT11_FC_PROTECTED;
+			hdr->frame_control[1] |= MT_DOT11_FC_PROTECTED;
 			data->tx_packet_number++;
 		}
 	}
@@ -2344,10 +2370,10 @@ static uint8_t wifi_mt7628_ap_tx_station(const struct device *dev, const uint8_t
 	const struct wifi_mt7628_ap_sta *sta = wifi_mt7628_ap_sta_find(dev, addr);
 
 	if (sta == NULL || !sta->joined) {
-		return STA_BROADCAST;
+		return MT_STA_BROADCAST;
 	}
 
-	return AP_STA_FIRST + wifi_mt7628_ap_sta_index(dev, sta);
+	return MT_AP_STA_FIRST + wifi_mt7628_ap_sta_index(dev, sta);
 }
 
 static bool wifi_mt7628_ap_any_asleep(const struct device *dev)
@@ -2366,7 +2392,7 @@ static bool wifi_mt7628_ap_any_asleep(const struct device *dev)
 /* Keep a frame of the network stack until its receiver listens. */
 static int wifi_mt7628_ap_queue_put(struct k_fifo *queue, uint8_t *queued, struct net_pkt *pkt)
 {
-	if (*queued == AP_QUEUE_MAX) {
+	if (*queued == MT_AP_QUEUE_MAX) {
 		return -ENOBUFS;
 	}
 
@@ -2409,7 +2435,7 @@ static void wifi_mt7628_ap_hdr(const struct device *dev, struct wifi_mt7628_dot1
 	struct wifi_mt7628_data *data = dev->data;
 
 	*hdr = (struct wifi_mt7628_dot11_hdr){
-		.frame_control = {FIELD_PREP(DOT11_FC_TYPE_SUBTYPE, subtype)},
+		.frame_control = {FIELD_PREP(MT_DOT11_FC_TYPE_SUBTYPE, subtype)},
 	};
 	memcpy(hdr->receiver, receiver, sizeof(hdr->receiver));
 	memcpy(hdr->sender, data->mac_addr, sizeof(hdr->sender));
@@ -2429,34 +2455,34 @@ static uint8_t *wifi_mt7628_ap_tim_put(const struct device *dev, uint8_t *ie)
 		}
 	}
 
-	return wifi_mt7628_ie_put(ie, DOT11_IE_TIM, tim, sizeof(tim));
+	return wifi_mt7628_ie_put(ie, MT_DOT11_IE_TIM, tim, sizeof(tim));
 }
 
 /* Write a beacon, or the same as a reply to a probe request. Returns its length. */
 static size_t wifi_mt7628_ap_beacon_fill(const struct device *dev, uint8_t *frame, uint8_t subtype,
 					 const uint8_t *receiver)
 {
-	static const uint8_t rates[] = DOT11_AP_RATES;
-	static const uint8_t ext_rates[] = DOT11_EXT_RATES;
+	static const uint8_t rates[] = MT_DOT11_AP_RATES;
+	static const uint8_t ext_rates[] = MT_DOT11_EXT_RATES;
 	struct wifi_mt7628_data *data = dev->data;
 	uint8_t erp = 0U;
-	uint8_t *ie = &frame[DOT11_BEACON_IES];
+	uint8_t *ie = &frame[MT_DOT11_BEACON_IES];
 
 	wifi_mt7628_ap_hdr(dev, (void *)frame, subtype, receiver);
 
 	/* The radio writes the time of the frame over these zeros */
-	memset(&frame[DOT11_HDR_SIZE], 0, DOT11_BEACON_INTERVAL - DOT11_HDR_SIZE);
-	sys_put_le16(AP_BEACON_INTERVAL, &frame[DOT11_BEACON_INTERVAL]);
-	sys_put_le16(DOT11_CAP_ESS | DOT11_CAP_SHORT_SLOT, &frame[DOT11_CAPABILITY]);
+	memset(&frame[MT_DOT11_HDR_SIZE], 0, MT_DOT11_BEACON_INTERVAL - MT_DOT11_HDR_SIZE);
+	sys_put_le16(MT_AP_BEACON_INTERVAL, &frame[MT_DOT11_BEACON_INTERVAL]);
+	sys_put_le16(MT_DOT11_CAP_ESS | MT_DOT11_CAP_SHORT_SLOT, &frame[MT_DOT11_CAPABILITY]);
 
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_SSID, data->ap.ssid, data->ap.ssid_len);
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_RATES, rates, sizeof(rates));
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_CHANNEL, &data->ap.channel, 1U);
-	if (subtype == DOT11_FC_BEACON) {
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_SSID, data->ap.ssid, data->ap.ssid_len);
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_RATES, rates, sizeof(rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_CHANNEL, &data->ap.channel, 1U);
+	if (subtype == MT_DOT11_FC_BEACON) {
 		ie = wifi_mt7628_ap_tim_put(dev, ie);
 	}
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_ERP, &erp, sizeof(erp));
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_ERP, &erp, sizeof(erp));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
 
 	return ie - frame;
 }
@@ -2468,7 +2494,7 @@ static void wifi_mt7628_ap_deauth(const struct device *dev, const uint8_t *recei
 		.reason = sys_cpu_to_le16(reason),
 	};
 
-	wifi_mt7628_ap_hdr(dev, &deauth.hdr, DOT11_FC_DEAUTH, receiver);
+	wifi_mt7628_ap_hdr(dev, &deauth.hdr, MT_DOT11_FC_DEAUTH, receiver);
 	(void)wifi_mt7628_tx_frame(dev, &deauth, sizeof(deauth));
 }
 
@@ -2484,7 +2510,7 @@ static void wifi_mt7628_ap_sta_remove(const struct device *dev, struct wifi_mt76
 	wifi_mt7628_ap_queue_send(dev, &sta->queue, &sta->queued, -1);
 
 	if (sta->joined) {
-		wifi_mt7628_sta_reset(dev, AP_STA_FIRST + wifi_mt7628_ap_sta_index(dev, sta));
+		wifi_mt7628_sta_reset(dev, MT_AP_STA_FIRST + wifi_mt7628_ap_sta_index(dev, sta));
 
 		memcpy(info.mac, sta->addr, sizeof(info.mac));
 		wifi_mgmt_raise_ap_sta_disconnected_event(data->ap.iface, &info);
@@ -2499,10 +2525,10 @@ static void wifi_mt7628_ap_sta_seen(const struct device *dev, struct wifi_mt7628
 				    const struct wifi_mt7628_dot11_hdr *hdr)
 {
 	sta->seen = k_uptime_get();
-	sta->asleep = (hdr->frame_control[1] & DOT11_FC_POWER_SAVE) != 0U;
+	sta->asleep = (hdr->frame_control[1] & MT_DOT11_FC_POWER_SAVE) != 0U;
 
 	if (!sta->asleep) {
-		wifi_mt7628_ap_queue_send(dev, &sta->queue, &sta->queued, AP_QUEUE_MAX);
+		wifi_mt7628_ap_queue_send(dev, &sta->queue, &sta->queued, MT_AP_QUEUE_MAX);
 	}
 }
 
@@ -2512,13 +2538,13 @@ static void wifi_mt7628_ap_rx_ps_poll(const struct device *dev, const uint8_t *f
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_ap_sta *sta;
 
-	if (memcmp(&frame[DOT11_ADDR1], data->mac_addr, WIFI_MAC_ADDR_LEN) != 0) {
+	if (memcmp(&frame[MT_DOT11_ADDR1], data->mac_addr, WIFI_MAC_ADDR_LEN) != 0) {
 		return;
 	}
 
 	k_mutex_lock(&data->ap.lock, K_FOREVER);
 
-	sta = wifi_mt7628_ap_sta_find(dev, &frame[DOT11_PS_POLL_SENDER]);
+	sta = wifi_mt7628_ap_sta_find(dev, &frame[MT_DOT11_PS_POLL_SENDER]);
 	if (sta != NULL && sta->joined) {
 		sta->seen = k_uptime_get();
 		wifi_mt7628_ap_queue_send(dev, &sta->queue, &sta->queued, 1);
@@ -2532,7 +2558,7 @@ static void wifi_mt7628_ap_rx_probe(const struct device *dev, const uint8_t *fra
 {
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)frame;
-	const uint8_t *ie = &frame[DOT11_HDR_SIZE];
+	const uint8_t *ie = &frame[MT_DOT11_HDR_SIZE];
 	const uint8_t *end = &frame[len];
 	uint8_t *reply;
 
@@ -2542,9 +2568,9 @@ static void wifi_mt7628_ap_rx_probe(const struct device *dev, const uint8_t *fra
 	}
 
 	/* The network name comes first; an empty one asks for every network */
-	if (end - ie >= DOT11_IE_HDR_SIZE && ie[0] == DOT11_IE_SSID && ie[1] != 0U) {
-		if (ie[1] != data->ap.ssid_len || end - ie < DOT11_IE_HDR_SIZE + ie[1] ||
-		    memcmp(&ie[DOT11_IE_HDR_SIZE], data->ap.ssid, ie[1]) != 0) {
+	if (end - ie >= MT_DOT11_IE_HDR_SIZE && ie[0] == MT_DOT11_IE_SSID && ie[1] != 0U) {
+		if (ie[1] != data->ap.ssid_len || end - ie < MT_DOT11_IE_HDR_SIZE + ie[1] ||
+		    memcmp(&ie[MT_DOT11_IE_HDR_SIZE], data->ap.ssid, ie[1]) != 0) {
 			return;
 		}
 	}
@@ -2555,7 +2581,7 @@ static void wifi_mt7628_ap_rx_probe(const struct device *dev, const uint8_t *fra
 	}
 
 	wifi_mt7628_tx_end(
-		dev, wifi_mt7628_ap_beacon_fill(dev, reply, DOT11_FC_PROBE_RESP, hdr->sender));
+		dev, wifi_mt7628_ap_beacon_fill(dev, reply, MT_DOT11_FC_PROBE_RESP, hdr->sender));
 }
 
 /* First step of joining: give the station a place in the table. */
@@ -2566,8 +2592,8 @@ static void wifi_mt7628_ap_rx_auth(const struct device *dev, const uint8_t *fram
 	struct wifi_mt7628_ap_sta *sta = wifi_mt7628_ap_sta_find(dev, auth->hdr.sender);
 	struct wifi_mt7628_auth reply = {
 		.algorithm = auth->algorithm,
-		.step = sys_cpu_to_le16(DOT11_AUTH_REPLY),
-		.status = sys_cpu_to_le16(DOT11_STATUS_OK),
+		.step = sys_cpu_to_le16(MT_DOT11_AUTH_REPLY),
+		.status = sys_cpu_to_le16(MT_DOT11_STATUS_OK),
 	};
 
 	if (len < sizeof(*auth) || sys_le16_to_cpu(auth->step) != 1U) {
@@ -2579,8 +2605,8 @@ static void wifi_mt7628_ap_rx_auth(const struct device *dev, const uint8_t *fram
 		wifi_mt7628_ap_sta_remove(dev, sta);
 	}
 
-	if (sys_le16_to_cpu(auth->algorithm) != DOT11_AUTH_OPEN) {
-		reply.status = sys_cpu_to_le16(DOT11_STATUS_AUTH_UNSUPPORTED);
+	if (sys_le16_to_cpu(auth->algorithm) != MT_DOT11_AUTH_OPEN) {
+		reply.status = sys_cpu_to_le16(MT_DOT11_STATUS_AUTH_UNSUPPORTED);
 	} else {
 		sta = NULL;
 		ARRAY_FOR_EACH_PTR(data->ap.stations, entry) {
@@ -2591,7 +2617,7 @@ static void wifi_mt7628_ap_rx_auth(const struct device *dev, const uint8_t *fram
 		}
 
 		if (sta == NULL) {
-			reply.status = sys_cpu_to_le16(DOT11_STATUS_AP_FULL);
+			reply.status = sys_cpu_to_le16(MT_DOT11_STATUS_AP_FULL);
 		} else {
 			sta->used = true;
 			sta->joined = false;
@@ -2601,15 +2627,15 @@ static void wifi_mt7628_ap_rx_auth(const struct device *dev, const uint8_t *fram
 		}
 	}
 
-	wifi_mt7628_ap_hdr(dev, &reply.hdr, DOT11_FC_AUTH, auth->hdr.sender);
+	wifi_mt7628_ap_hdr(dev, &reply.hdr, MT_DOT11_FC_AUTH, auth->hdr.sender);
 	(void)wifi_mt7628_tx_frame(dev, &reply, sizeof(reply));
 }
 
 /* Second step of joining: the station gets its association ID and its station entry. */
 static void wifi_mt7628_ap_rx_assoc(const struct device *dev, const uint8_t *frame, size_t len)
 {
-	static const uint8_t rates[] = DOT11_AP_RATES;
-	static const uint8_t ext_rates[] = DOT11_EXT_RATES;
+	static const uint8_t rates[] = MT_DOT11_AP_RATES;
+	static const uint8_t ext_rates[] = MT_DOT11_EXT_RATES;
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)frame;
 	struct wifi_mt7628_ap_sta *sta = wifi_mt7628_ap_sta_find(dev, hdr->sender);
@@ -2617,38 +2643,38 @@ static void wifi_mt7628_ap_rx_assoc(const struct device *dev, const uint8_t *fra
 		.link_mode = WIFI_1,
 		.mac_length = WIFI_MAC_ADDR_LEN,
 	};
-	uint8_t reply[sizeof(struct wifi_mt7628_assoc_resp) + 2 * DOT11_IE_HDR_SIZE +
+	uint8_t reply[sizeof(struct wifi_mt7628_assoc_resp) + 2 * MT_DOT11_IE_HDR_SIZE +
 		      sizeof(rates) + sizeof(ext_rates)];
 	struct wifi_mt7628_assoc_resp *resp = (void *)reply;
-	uint8_t subtype = FIELD_GET(DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0]);
+	uint8_t subtype = FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0]);
 	uint8_t index;
 	uint8_t *ie = &reply[sizeof(*resp)];
 
 	ARG_UNUSED(len);
 
 	if (sta == NULL) {
-		wifi_mt7628_ap_deauth(dev, hdr->sender, DOT11_REASON_NOT_JOINED);
+		wifi_mt7628_ap_deauth(dev, hdr->sender, MT_DOT11_REASON_NOT_JOINED);
 		return;
 	}
 
 	index = wifi_mt7628_ap_sta_index(dev, sta);
 
 	if (!sta->joined) {
-		wifi_mt7628_sta_reset(dev, AP_STA_FIRST + index);
-		wifi_mt7628_sta_assign(dev, AP_STA_FIRST + index, sta->addr);
+		wifi_mt7628_sta_reset(dev, MT_AP_STA_FIRST + index);
+		wifi_mt7628_sta_assign(dev, MT_AP_STA_FIRST + index, sta->addr);
 	}
 
 	/* The reply to a request to join again is the subtype after the request */
 	wifi_mt7628_ap_hdr(dev, &resp->hdr,
-			   subtype == DOT11_FC_ASSOC_REQ ? DOT11_FC_ASSOC_RESP
-							 : DOT11_FC_REASSOC_REQ + 4U,
+			   subtype == MT_DOT11_FC_ASSOC_REQ ? MT_DOT11_FC_ASSOC_RESP
+							    : MT_DOT11_FC_REASSOC_REQ + 4U,
 			   hdr->sender);
-	resp->capability = sys_cpu_to_le16(DOT11_CAP_ESS | DOT11_CAP_SHORT_SLOT);
-	resp->status = sys_cpu_to_le16(DOT11_STATUS_OK);
-	resp->association_id = sys_cpu_to_le16(DOT11_AID_FLAGS | (index + 1U));
+	resp->capability = sys_cpu_to_le16(MT_DOT11_CAP_ESS | MT_DOT11_CAP_SHORT_SLOT);
+	resp->status = sys_cpu_to_le16(MT_DOT11_STATUS_OK);
+	resp->association_id = sys_cpu_to_le16(MT_DOT11_AID_FLAGS | (index + 1U));
 
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_RATES, rates, sizeof(rates));
-	ie = wifi_mt7628_ie_put(ie, DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_RATES, rates, sizeof(rates));
+	ie = wifi_mt7628_ie_put(ie, MT_DOT11_IE_EXT_RATES, ext_rates, sizeof(ext_rates));
 
 	(void)wifi_mt7628_tx_frame(dev, reply, ie - reply);
 
@@ -2663,7 +2689,7 @@ static void wifi_mt7628_ap_rx_assoc(const struct device *dev, const uint8_t *fra
 /* Hand a data frame of a station to the network stack. */
 static void wifi_mt7628_ap_rx_data(const struct device *dev, const uint8_t *frame, size_t len)
 {
-	static const uint8_t snap_header[] = LLC_SNAP_HEADER;
+	static const uint8_t snap_header[] = MT_LLC_SNAP_HEADER;
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)frame;
 	struct wifi_mt7628_ap_sta *sta = wifi_mt7628_ap_sta_find(dev, hdr->sender);
@@ -2674,18 +2700,18 @@ static void wifi_mt7628_ap_rx_data(const struct device *dev, const uint8_t *fram
 
 	/* A station that believes it has joined must learn that it has not */
 	if (sta == NULL || !sta->joined) {
-		wifi_mt7628_ap_deauth(dev, hdr->sender, DOT11_REASON_NOT_JOINED);
+		wifi_mt7628_ap_deauth(dev, hdr->sender, MT_DOT11_REASON_NOT_JOINED);
 		return;
 	}
 
 	wifi_mt7628_ap_sta_seen(dev, sta, hdr);
 
-	if ((hdr->frame_control[0] & DOT11_FC_NO_DATA) != 0U) {
+	if ((hdr->frame_control[0] & MT_DOT11_FC_NO_DATA) != 0U) {
 		return;
 	}
 
-	if ((hdr->frame_control[0] & DOT11_FC_QOS) != 0U) {
-		hdr_size += DOT11_QOS_SIZE;
+	if ((hdr->frame_control[0] & MT_DOT11_FC_QOS) != 0U) {
+		hdr_size += MT_DOT11_QOS_SIZE;
 	}
 
 	if (len < hdr_size + sizeof(*snap)) {
@@ -2711,29 +2737,29 @@ static bool wifi_mt7628_ap_rx(const struct device *dev, const uint8_t *frame, si
 {
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_dot11_hdr *hdr = (const void *)frame;
-	uint8_t subtype = FIELD_GET(DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0]);
+	uint8_t subtype = FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, hdr->frame_control[0]);
 	bool to_us = memcmp(hdr->receiver, data->mac_addr, sizeof(hdr->receiver)) == 0;
-	bool to_ap = (hdr->frame_control[1] & DOT11_FC_TO_AP) != 0U;
-	bool from_ap = (hdr->frame_control[1] & DOT11_FC_FROM_AP) != 0U;
+	bool to_ap = (hdr->frame_control[1] & MT_DOT11_FC_TO_AP) != 0U;
+	bool from_ap = (hdr->frame_control[1] & MT_DOT11_FC_FROM_AP) != 0U;
 	struct wifi_mt7628_ap_sta *sta;
 	bool taken = true;
 
 	k_mutex_lock(&data->ap.lock, K_FOREVER);
 
-	if (FIELD_GET(DOT11_FC_TYPE, hdr->frame_control[0]) == DOT11_TYPE_DATA) {
+	if (FIELD_GET(MT_DOT11_FC_TYPE, hdr->frame_control[0]) == MT_DOT11_TYPE_DATA) {
 		taken = to_us && to_ap && !from_ap;
 		if (taken) {
 			wifi_mt7628_ap_rx_data(dev, frame, len);
 		}
-	} else if (subtype == DOT11_FC_PROBE_REQ) {
+	} else if (subtype == MT_DOT11_FC_PROBE_REQ) {
 		wifi_mt7628_ap_rx_probe(dev, frame, len);
 	} else if (!to_us) {
 		taken = false;
-	} else if (subtype == DOT11_FC_AUTH) {
+	} else if (subtype == MT_DOT11_FC_AUTH) {
 		wifi_mt7628_ap_rx_auth(dev, frame, len);
-	} else if (subtype == DOT11_FC_ASSOC_REQ || subtype == DOT11_FC_REASSOC_REQ) {
+	} else if (subtype == MT_DOT11_FC_ASSOC_REQ || subtype == MT_DOT11_FC_REASSOC_REQ) {
 		wifi_mt7628_ap_rx_assoc(dev, frame, len);
-	} else if (subtype == DOT11_FC_DEAUTH || subtype == DOT11_FC_DISASSOC) {
+	} else if (subtype == MT_DOT11_FC_DEAUTH || subtype == MT_DOT11_FC_DISASSOC) {
 		sta = wifi_mt7628_ap_sta_find(dev, hdr->sender);
 		if (sta != NULL) {
 			wifi_mt7628_ap_sta_remove(dev, sta);
@@ -2791,7 +2817,7 @@ static void wifi_mt7628_ap_group_work(struct k_work *work)
 	struct wifi_mt7628_data *data = CONTAINER_OF(ap, struct wifi_mt7628_data, ap);
 
 	k_mutex_lock(&ap->lock, K_FOREVER);
-	wifi_mt7628_ap_queue_send(data->dev, &ap->group_queue, &ap->group_queued, AP_QUEUE_MAX);
+	wifi_mt7628_ap_queue_send(data->dev, &ap->group_queue, &ap->group_queued, MT_AP_QUEUE_MAX);
 	k_mutex_unlock(&ap->lock);
 }
 
@@ -2802,10 +2828,10 @@ static void wifi_mt7628_ap_check(const struct device *dev)
 	int64_t now = k_uptime_get();
 
 	ARRAY_FOR_EACH_PTR(data->ap.stations, sta) {
-		int64_t timeout = sta->joined ? AP_IDLE_TIMEOUT_MS : AP_JOIN_TIMEOUT_MS;
+		int64_t timeout = sta->joined ? MT_AP_IDLE_TIMEOUT_MS : MT_AP_JOIN_TIMEOUT_MS;
 
 		if (sta->used && now - sta->seen > timeout) {
-			wifi_mt7628_ap_deauth(dev, sta->addr, DOT11_REASON_INACTIVE);
+			wifi_mt7628_ap_deauth(dev, sta->addr, MT_DOT11_REASON_INACTIVE);
 			wifi_mt7628_ap_sta_remove(dev, sta);
 		}
 	}
@@ -2814,15 +2840,15 @@ static void wifi_mt7628_ap_check(const struct device *dev)
 /* Take a beacon that was not sent out of the beacon queue. */
 static bool wifi_mt7628_ap_beacon_flush(const struct device *dev)
 {
-	uint32_t move = TXDMA_MOVE_BUSY | TXDMA_MOVE_BY_BSS;
+	uint32_t move = MT_TXDMA_MOVE_BUSY | MT_TXDMA_MOVE_BY_BSS;
 
-	move |= FIELD_PREP(TXDMA_MOVE_QUEUE, TX_RING_BEACON);
-	move |= FIELD_PREP(TXDMA_MOVE_TO_PORT, PSE_PORT_FREE);
-	move |= FIELD_PREP(TXDMA_MOVE_TO_QUEUE, PSE_QUEUE_FREE);
+	move |= FIELD_PREP(MT_TXDMA_MOVE_QUEUE, MT_TX_RING_BEACON);
+	move |= FIELD_PREP(MT_TXDMA_MOVE_TO_PORT, MT_PSE_PORT_FREE);
+	move |= FIELD_PREP(MT_TXDMA_MOVE_TO_QUEUE, MT_PSE_QUEUE_FREE);
 
-	wifi_mt7628_write(dev, TXDMA_MOVE, move);
+	wifi_mt7628_write(dev, MT_TXDMA_MOVE, move);
 
-	return wifi_mt7628_wait(dev, TXDMA_MOVE, TXDMA_MOVE_BUSY, 0U, 5000U);
+	return wifi_mt7628_wait(dev, MT_TXDMA_MOVE, MT_TXDMA_MOVE_BUSY, 0U, 5000U);
 }
 
 /* Shortly before each beacon time: hand the radio the beacon to send. */
@@ -2844,31 +2870,32 @@ static void wifi_mt7628_ap_beacon_work(struct k_work *work)
 	}
 
 	/* The one buffer is free once the radio has copied the last beacon */
-	sent = wifi_mt7628_read(dev, HIF_TX_RING(TX_RING_BEACON) + RING_DMA_IDX);
+	sent = wifi_mt7628_read(dev, MT_HIF_TX_RING(MT_TX_RING_BEACON) + MT_RING_DMA_IDX);
 	if (sent != ap->beacon_tx_next) {
 		goto out;
 	}
 
-	len = wifi_mt7628_ap_beacon_fill(dev, &buf[TXD_SIZE], DOT11_FC_BEACON,
+	len = wifi_mt7628_ap_beacon_fill(dev, &buf[MT_TXD_SIZE], MT_DOT11_FC_BEACON,
 					 wifi_mt7628_broadcast);
-	wifi_mt7628_txd_write(buf, len, TX_RING_BEACON, STA_BROADCAST, RATE_CODE_CCK_1M,
-			      TXD3_ATTEMPTS_BEACON, 0U);
+	wifi_mt7628_txd_write(buf, len, MT_TX_RING_BEACON, MT_STA_BROADCAST, MT_RATE_CODE_CCK_1M,
+			      MT_TXD3_ATTEMPTS_BEACON, 0U);
 
 	desc = (void *)KSEG1_ADDR(&beacon_tx_descs[ap->beacon_tx_next]);
 	*desc = (struct wifi_mt7628_desc){
 		.buf = PHYS_ADDR(buf),
-		.ctrl = FIELD_PREP(DESC_LEN, TXD_SIZE + len) | DESC_LAST,
+		.ctrl = FIELD_PREP(MT_DESC_LEN, MT_TXD_SIZE + len) | MT_DESC_LAST,
 	};
 
-	ap->beacon_tx_next = (ap->beacon_tx_next + 1U) % AP_BEACON_TX_DESCS;
-	wifi_mt7628_write(dev, HIF_TX_RING(TX_RING_BEACON) + RING_CPU_IDX, ap->beacon_tx_next);
+	ap->beacon_tx_next = (ap->beacon_tx_next + 1U) % MT_AP_BEACON_TX_DESCS;
+	wifi_mt7628_write(dev, MT_HIF_TX_RING(MT_TX_RING_BEACON) + MT_RING_CPU_IDX,
+			  ap->beacon_tx_next);
 
 	if (ap->group_queued > 0U) {
-		k_work_reschedule(&ap->group_work, AP_GROUP_DELAY);
+		k_work_reschedule(&ap->group_work, MT_AP_GROUP_DELAY);
 	}
 
 	ap->beacon_count++;
-	if (ap->beacon_count % AP_CHECK_BEACONS == 0U) {
+	if (ap->beacon_count % MT_AP_CHECK_BEACONS == 0U) {
 		wifi_mt7628_ap_check(dev);
 	}
 
@@ -2884,25 +2911,26 @@ static void wifi_mt7628_ap_beacon_timer(const struct device *dev, bool enable)
 	unsigned int key;
 
 	if (enable) {
-		wifi_mt7628_write(dev, LPON_TBTT,
-				  FIELD_PREP(LPON_TBTT_PERIOD, AP_BEACON_INTERVAL) |
-					  LPON_TBTT_ENABLE);
-		wifi_mt7628_write(dev, LPON_TBTT_TIMER, LPON_TBTT_TIMER_START);
-		wifi_mt7628_update(dev, ARB_CTRL, ARB_CTRL_BEACON_MODE | ARB_CTRL_TBTT_BEACON_FIRST,
-				   FIELD_PREP(ARB_CTRL_BEACON_MODE, ARB_CTRL_BEACON_MODE_AP) |
-					   ARB_CTRL_TBTT_BCAST_FIRST);
-		wifi_mt7628_write(dev, LPON_PRE_TBTT, AP_PRE_TBTT);
-		wifi_mt7628_write(dev, MAC_INT_ENABLE, MAC_INT_PRE_TBTT);
-		wifi_mt7628_update(dev, ARB_BEACON_START, 0U, ARB_BEACON_START_BSS0);
+		wifi_mt7628_write(dev, MT_LPON_TBTT,
+				  FIELD_PREP(MT_LPON_TBTT_PERIOD, MT_AP_BEACON_INTERVAL) |
+					  MT_LPON_TBTT_ENABLE);
+		wifi_mt7628_write(dev, MT_LPON_TBTT_TIMER, MT_LPON_TBTT_TIMER_START);
+		wifi_mt7628_update(dev, MT_ARB_CTRL,
+				   MT_ARB_CTRL_BEACON_MODE | MT_ARB_CTRL_TBTT_BEACON_FIRST,
+				   FIELD_PREP(MT_ARB_CTRL_BEACON_MODE, MT_ARB_CTRL_BEACON_MODE_AP) |
+					   MT_ARB_CTRL_TBTT_BCAST_FIRST);
+		wifi_mt7628_write(dev, MT_LPON_PRE_TBTT, MT_AP_PRE_TBTT);
+		wifi_mt7628_write(dev, MT_MAC_INT_ENABLE, MT_MAC_INT_PRE_TBTT);
+		wifi_mt7628_update(dev, MT_ARB_BEACON_START, 0U, MT_ARB_BEACON_START_BSS0);
 	} else {
-		wifi_mt7628_update(dev, ARB_CTRL, ARB_CTRL_BEACON_MODE, 0U);
-		wifi_mt7628_write(dev, MAC_INT_ENABLE, 0U);
+		wifi_mt7628_update(dev, MT_ARB_CTRL, MT_ARB_CTRL_BEACON_MODE, 0U);
+		wifi_mt7628_write(dev, MT_MAC_INT_ENABLE, 0U);
 		(void)wifi_mt7628_ap_beacon_flush(dev);
 	}
 
 	key = irq_lock();
-	irqs = sys_read32(cfg->base + HIF_INT_ENABLE) & ~HIF_INT_MAC_EVENT;
-	sys_write32(irqs | (enable ? HIF_INT_MAC_EVENT : 0U), cfg->base + HIF_INT_ENABLE);
+	irqs = sys_read32(cfg->base + MT_HIF_INT_ENABLE) & ~MT_HIF_INT_MAC_EVENT;
+	sys_write32(irqs | (enable ? MT_HIF_INT_MAC_EVENT : 0U), cfg->base + MT_HIF_INT_ENABLE);
 	irq_unlock(key);
 }
 
@@ -2918,15 +2946,15 @@ static int wifi_mt7628_ap_enable(const struct device *dev, struct net_if *iface,
 		return -ENOTSUP;
 	}
 
-	if (params->ssid_length == 0U || params->ssid_length > DOT11_SSID_MAX) {
+	if (params->ssid_length == 0U || params->ssid_length > MT_DOT11_SSID_MAX) {
 		return -EINVAL;
 	}
 
 	if (channel == WIFI_CHANNEL_ANY) {
-		channel = AP_DEFAULT_CHANNEL;
+		channel = MT_AP_DEFAULT_CHANNEL;
 	}
 
-	if (channel < 1U || channel > SCAN_LAST_CHANNEL) {
+	if (channel < 1U || channel > MT_SCAN_LAST_CHANNEL) {
 		return -EINVAL;
 	}
 
@@ -2935,7 +2963,7 @@ static int wifi_mt7628_ap_enable(const struct device *dev, struct net_if *iface,
 	}
 
 	/* One radio: it is a station or the access point */
-	if (data->link_state != LINK_IDLE || data->scan_cb != NULL) {
+	if (data->link_state != MT_LINK_IDLE || data->scan_cb != NULL) {
 		return -EBUSY;
 	}
 
@@ -2982,7 +3010,7 @@ static int wifi_mt7628_ap_disable(const struct device *dev, struct net_if *iface
 
 	ap->enabled = false;
 	wifi_mt7628_ap_beacon_timer(dev, false);
-	wifi_mt7628_ap_deauth(dev, wifi_mt7628_broadcast, DOT11_REASON_LEAVING);
+	wifi_mt7628_ap_deauth(dev, wifi_mt7628_broadcast, MT_DOT11_REASON_LEAVING);
 
 	ARRAY_FOR_EACH_PTR(ap->stations, sta) {
 		if (sta->used) {
@@ -3016,7 +3044,7 @@ static int wifi_mt7628_ap_sta_disconnect(const struct device *dev, struct net_if
 
 	sta = wifi_mt7628_ap_sta_find(dev, mac);
 	if (ap->enabled && sta != NULL) {
-		wifi_mt7628_ap_deauth(dev, sta->addr, DOT11_REASON_LEAVING);
+		wifi_mt7628_ap_deauth(dev, sta->addr, MT_DOT11_REASON_LEAVING);
 		wifi_mt7628_ap_sta_remove(dev, sta);
 		ret = 0;
 	}
@@ -3042,7 +3070,7 @@ static void wifi_mt7628_ap_status(const struct device *dev, struct wifi_iface_st
 		status->channel = ap->channel;
 		status->security = WIFI_SECURITY_TYPE_NONE;
 		status->link_mode = WIFI_1;
-		status->beacon_interval = AP_BEACON_INTERVAL;
+		status->beacon_interval = MT_AP_BEACON_INTERVAL;
 		status->dtim_period = 1U;
 	}
 }
@@ -3073,7 +3101,7 @@ static int wifi_mt7628_send(const struct device *dev, struct net_pkt *pkt)
 	}
 #endif
 
-	if (data->link_state != LINK_CONNECTED) {
+	if (data->link_state != MT_LINK_CONNECTED) {
 		return -ENETDOWN;
 	}
 
@@ -3093,12 +3121,12 @@ static void wifi_mt7628_supp_scan_record(const struct device *dev, uint8_t index
 {
 	struct wifi_mt7628_data *data = dev->data;
 	struct wifi_mt7628_scan_extra *extra = &data->scan_extra[index];
-	const uint8_t *ies = &frame[DOT11_BEACON_IES];
-	size_t ies_max = MIN(len - DOT11_BEACON_IES, sizeof(extra->ies));
+	const uint8_t *ies = &frame[MT_DOT11_BEACON_IES];
+	size_t ies_max = MIN(len - MT_DOT11_BEACON_IES, sizeof(extra->ies));
 	size_t ies_len = 0U;
 
-	while (ies_len + DOT11_IE_HDR_SIZE <= ies_max) {
-		size_t ie_size = DOT11_IE_HDR_SIZE + ies[ies_len + 1U];
+	while (ies_len + MT_DOT11_IE_HDR_SIZE <= ies_max) {
+		size_t ie_size = MT_DOT11_IE_HDR_SIZE + ies[ies_len + 1U];
 
 		if (ies_len + ie_size > ies_max) {
 			break;
@@ -3107,8 +3135,8 @@ static void wifi_mt7628_supp_scan_record(const struct device *dev, uint8_t index
 		ies_len += ie_size;
 	}
 
-	extra->beacon_interval = sys_get_le16(&frame[DOT11_BEACON_INTERVAL]);
-	extra->capability = sys_get_le16(&frame[DOT11_CAPABILITY]);
+	extra->beacon_interval = sys_get_le16(&frame[MT_DOT11_BEACON_INTERVAL]);
+	extra->capability = sys_get_le16(&frame[MT_DOT11_CAPABILITY]);
 	extra->ies_len = ies_len;
 	memcpy(extra->ies, ies, ies_len);
 }
@@ -3207,7 +3235,7 @@ static int wifi_mt7628_supp_authenticate(void *if_priv, struct wpa_driver_auth_p
 		return ret;
 	}
 
-	data->link_state = LINK_AUTHENTICATING;
+	data->link_state = MT_LINK_AUTHENTICATING;
 
 	return wifi_mt7628_link_auth(dev);
 }
@@ -3217,11 +3245,11 @@ static int wifi_mt7628_supp_associate(void *if_priv, struct wpa_driver_associate
 	const struct device *dev = if_priv;
 	struct wifi_mt7628_data *data = dev->data;
 
-	if (data->link_state != LINK_AUTHENTICATING) {
+	if (data->link_state != MT_LINK_AUTHENTICATING) {
 		return -ENOTCONN;
 	}
 
-	data->link_state = LINK_ASSOCIATING;
+	data->link_state = MT_LINK_ASSOCIATING;
 
 	return wifi_mt7628_link_assoc(dev, params->wpa_ie, params->wpa_ie_len);
 }
@@ -3240,7 +3268,7 @@ static void wifi_mt7628_supp_link_lost(const struct device *dev, const uint8_t *
 	};
 
 	if (frame == NULL) {
-		wifi_mt7628_link_hdr(dev, &made_up.hdr, DOT11_FC_DEAUTH);
+		wifi_mt7628_link_hdr(dev, &made_up.hdr, MT_DOT11_FC_DEAUTH);
 		memcpy(made_up.hdr.receiver, data->mac_addr, sizeof(made_up.hdr.receiver));
 		memcpy(made_up.hdr.sender, data->bss.mac, sizeof(made_up.hdr.sender));
 		frame = (const uint8_t *)&made_up;
@@ -3275,7 +3303,7 @@ static void wifi_mt7628_supp_assoc_reply(const struct device *dev,
 	uint16_t status = sys_le16_to_cpu(assoc->status);
 	union wpa_event_data event = {0};
 
-	if (status != DOT11_STATUS_OK) {
+	if (status != MT_DOT11_STATUS_OK) {
 		(void)wifi_mt7628_link_reset(dev);
 		event.assoc_reject.bssid = data->bss.mac;
 		event.assoc_reject.status_code = status;
@@ -3284,11 +3312,11 @@ static void wifi_mt7628_supp_assoc_reply(const struct device *dev,
 	}
 
 	/* No traffic but the key handshake until the supplicant opens the port. */
-	data->link_state = LINK_CONNECTED;
+	data->link_state = MT_LINK_CONNECTED;
 	data->beacon_time = k_uptime_get();
 	net_if_dormant_on(data->iface);
 	net_if_carrier_on(data->iface);
-	k_work_reschedule(&data->link_work, LINK_CHECK_PERIOD);
+	k_work_reschedule(&data->link_work, MT_LINK_CHECK_PERIOD);
 
 	event.assoc_info.addr = data->bss.mac;
 	event.assoc_info.req_ies = data->assoc_req.ies;
@@ -3306,21 +3334,21 @@ static void wifi_mt7628_supp_rx_link(const struct device *dev, const uint8_t *fr
 	struct wifi_mt7628_data *data = dev->data;
 	const struct wifi_mt7628_deauth *deauth = (const void *)frame;
 
-	switch (FIELD_GET(DOT11_FC_TYPE_SUBTYPE, frame[0])) {
-	case DOT11_FC_AUTH:
-		if (data->link_state == LINK_AUTHENTICATING &&
+	switch (FIELD_GET(MT_DOT11_FC_TYPE_SUBTYPE, frame[0])) {
+	case MT_DOT11_FC_AUTH:
+		if (data->link_state == MT_LINK_AUTHENTICATING &&
 		    len >= sizeof(struct wifi_mt7628_auth)) {
 			wifi_mt7628_supp_auth_reply(dev, (const void *)frame);
 		}
 		break;
-	case DOT11_FC_ASSOC_RESP:
-		if (data->link_state == LINK_ASSOCIATING &&
+	case MT_DOT11_FC_ASSOC_RESP:
+		if (data->link_state == MT_LINK_ASSOCIATING &&
 		    len >= sizeof(struct wifi_mt7628_assoc_resp)) {
 			wifi_mt7628_supp_assoc_reply(dev, (const void *)frame, len);
 		}
 		break;
-	case DOT11_FC_DEAUTH:
-	case DOT11_FC_DISASSOC:
+	case MT_DOT11_FC_DEAUTH:
+	case MT_DOT11_FC_DISASSOC:
 		if (len >= sizeof(*deauth)) {
 			wifi_mt7628_supp_link_lost(dev, frame, sys_le16_to_cpu(deauth->reason));
 		}
@@ -3338,7 +3366,7 @@ static int wifi_mt7628_supp_deauthenticate(void *if_priv, const char *addr,
 
 	ARG_UNUSED(addr);
 
-	if (data->link_state >= LINK_AUTHENTICATING) {
+	if (data->link_state >= MT_LINK_AUTHENTICATING) {
 		(void)wifi_mt7628_link_deauth(dev, reason_code);
 	}
 
@@ -3367,26 +3395,26 @@ static int wifi_mt7628_supp_set_key(void *if_priv, const unsigned char *ifname, 
 	if (alg == WPA_ALG_NONE) {
 		if (pairwise) {
 			data->key_set = false;
-			wifi_mt7628_sta_set_key(dev, STA_AP, 0U, CIPHER_NONE, NULL);
+			wifi_mt7628_sta_set_key(dev, MT_STA_AP, 0U, MT_CIPHER_NONE, NULL);
 		} else {
-			wifi_mt7628_sta_set_key(dev, STA_BROADCAST, 0U, CIPHER_NONE, NULL);
+			wifi_mt7628_sta_set_key(dev, MT_STA_BROADCAST, 0U, MT_CIPHER_NONE, NULL);
 		}
 
 		return 0;
 	}
 
 	/* Networks that also admit WPA stations keep a TKIP group key. */
-	if (!pairwise && alg == WPA_ALG_TKIP && key_len == TKIP_KEY_SIZE) {
-		wifi_mt7628_sta_set_key(dev, STA_BROADCAST, key_idx, CIPHER_TKIP, key);
+	if (!pairwise && alg == WPA_ALG_TKIP && key_len == MT_TKIP_KEY_SIZE) {
+		wifi_mt7628_sta_set_key(dev, MT_STA_BROADCAST, key_idx, MT_CIPHER_TKIP, key);
 		return 0;
 	}
 
-	if (alg != WPA_ALG_CCMP || key_len != CIPHER_KEY_SIZE) {
+	if (alg != WPA_ALG_CCMP || key_len != MT_CIPHER_KEY_SIZE) {
 		return -ENOTSUP;
 	}
 
 	if (!pairwise) {
-		wifi_mt7628_sta_set_key(dev, STA_BROADCAST, key_idx, CIPHER_CCMP, key);
+		wifi_mt7628_sta_set_key(dev, MT_STA_BROADCAST, key_idx, MT_CIPHER_CCMP, key);
 		return 0;
 	}
 
@@ -3396,9 +3424,9 @@ static int wifi_mt7628_supp_set_key(void *if_priv, const unsigned char *ifname, 
 	}
 
 	/* The last handshake message, queued just before, has to leave unencrypted. */
-	k_sleep(LINK_KEY_SETTLE);
+	k_sleep(MT_LINK_KEY_SETTLE);
 
-	wifi_mt7628_sta_set_key(dev, STA_AP, key_idx, CIPHER_CCMP, key);
+	wifi_mt7628_sta_set_key(dev, MT_STA_AP, key_idx, MT_CIPHER_CCMP, key);
 	data->tx_packet_number = 0U;
 	data->key_set = true;
 
@@ -3431,7 +3459,7 @@ static int wifi_mt7628_supp_signal_poll(void *if_priv, struct wpa_signal_info *i
 
 	memset(info, 0, sizeof(*info));
 	info->data.signal = data->bss.rssi;
-	info->data.current_tx_rate = DATA_RATE_KBPS;
+	info->data.current_tx_rate = MT_DATA_RATE_KBPS;
 	info->frequency = wifi_mt7628_channel_freq(data->bss.channel);
 	info->current_noise = WPA_INVALID_NOISE;
 
@@ -3464,11 +3492,11 @@ static int wifi_mt7628_supp_get_wiphy(void *if_priv)
 
 	memset(&band, 0, sizeof(band));
 
-	for (uint8_t channel = 1U; channel <= SCAN_LAST_CHANNEL; channel++) {
+	for (uint8_t channel = 1U; channel <= MT_SCAN_LAST_CHANNEL; channel++) {
 		struct wpa_supp_event_channel *entry = &band.channels[channel - 1U];
 
 		entry->center_frequency = wifi_mt7628_channel_freq(channel);
-		entry->wpa_supp_max_power = MAX_POWER_DBM;
+		entry->wpa_supp_max_power = MT_MAX_POWER_DBM;
 		entry->ch_valid = 1;
 	}
 
@@ -3476,7 +3504,7 @@ static int wifi_mt7628_supp_get_wiphy(void *if_priv)
 		band.bitrates[i].wpa_supp_bitrate = rates_100kbps[i];
 	}
 
-	band.wpa_supp_n_channels = SCAN_LAST_CHANNEL;
+	band.wpa_supp_n_channels = MT_SCAN_LAST_CHANNEL;
 	band.wpa_supp_n_bitrates = ARRAY_SIZE(rates_100kbps);
 
 	/* The band, then the end of the list */
@@ -3572,8 +3600,8 @@ static int wifi_mt7628_init(const struct device *dev)
 	struct wifi_mt7628_data *data = dev->data;
 	int ret;
 
-	LOG_INF("ASIC revision %04x%04x", wifi_mt7628_read(dev, TOP_CHIP_ID) & 0xffffU,
-		wifi_mt7628_read(dev, TOP_HW_VERSION) & 0xffffU);
+	LOG_INF("ASIC revision %04x%04x", wifi_mt7628_read(dev, MT_TOP_CHIP_ID) & 0xffffU,
+		wifi_mt7628_read(dev, MT_TOP_HW_VERSION) & 0xffffU);
 
 	data->dev = dev;
 	k_work_init_delayable(&data->scan_work, wifi_mt7628_scan_work);
@@ -3585,8 +3613,8 @@ static int wifi_mt7628_init(const struct device *dev)
 	k_sem_init(&data->rx_pending, 0, 1);
 	k_sem_init(&data->mcu_reply, 0, 1);
 
-	wifi_mt7628_write(dev, HIF_INT_ENABLE, 0U);
-	wifi_mt7628_write(dev, HIF_INT_STATUS, UINT32_MAX);
+	wifi_mt7628_write(dev, MT_HIF_INT_ENABLE, 0U);
+	wifi_mt7628_write(dev, MT_HIF_INT_STATUS, UINT32_MAX);
 
 	ret = wifi_mt7628_cal_load(dev);
 	if (ret != 0) {
@@ -3597,12 +3625,13 @@ static int wifi_mt7628_init(const struct device *dev)
 	wifi_mt7628_dma_enable(dev);
 
 	k_thread_create(&data->rx_thread, data->rx_stack, K_KERNEL_STACK_SIZEOF(data->rx_stack),
-			wifi_mt7628_rx_thread, (void *)dev, NULL, NULL, RX_PRIORITY, 0, K_NO_WAIT);
+			wifi_mt7628_rx_thread, (void *)dev, NULL, NULL, MT_RX_PRIORITY, 0,
+			K_NO_WAIT);
 	k_thread_name_set(&data->rx_thread, "wifi_mt7628_rx");
 
 	data->started = true;
 	cfg->irq_config();
-	wifi_mt7628_write(dev, HIF_INT_ENABLE, HIF_INT_RX_ALL);
+	wifi_mt7628_write(dev, MT_HIF_INT_ENABLE, MT_HIF_INT_RX_ALL);
 
 	ret = wifi_mt7628_fw_start(dev);
 	if (ret != 0) {
@@ -3619,7 +3648,7 @@ static int wifi_mt7628_init(const struct device *dev)
 
 	wifi_mt7628_mac_setup(dev);
 
-	data->channel = DEFAULT_CHANNEL;
+	data->channel = MT_DEFAULT_CHANNEL;
 	ret = wifi_mt7628_set_channel(dev, data->channel);
 	if (ret != 0) {
 		LOG_ERR("Failed to set the channel (%d)", ret);
