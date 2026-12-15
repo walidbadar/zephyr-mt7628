@@ -14,6 +14,7 @@ support package.
 - `boards/tplink/wa850re_v6`: board, with its documentation in `doc/index.rst`
 - `drivers/cache`: MIPS32 cache driver behind the Zephyr cache API
 - `drivers/gpio`: GPIO banks
+- `drivers/interrupt_controller`: interrupt controller of the peripherals
 - `drivers/pinctrl`: pin controller
 - `drivers/spi`: SPI controller
 - `drivers/ethernet`: frame engine Ethernet driver, with the MDIO bus in

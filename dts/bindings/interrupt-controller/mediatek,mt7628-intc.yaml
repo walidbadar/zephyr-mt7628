@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  MediaTek MT7628 interrupt controller.
+
+  It collects the interrupts of the peripherals on interrupt line 2 of the
+  CPU.
+
+compatible: "mediatek,mt7628-intc"
+
+include: [interrupt-controller.yaml, base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  "#interrupt-cells":
+    const: 1
+
+interrupt-cells:
+  - irq
+
+examples:
+  - |
+    intc: interrupt-controller@200 {
+      compatible = "mediatek,mt7628-intc";
+      reg = <0x200 0x100>;
+      interrupts = <2>;
+      interrupt-controller;
+      #interrupt-cells = <1>;
+    };

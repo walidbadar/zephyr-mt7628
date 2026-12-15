@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Waleed Badar
+# SPDX-License-Identifier: Apache-2.0
+
+config INTC_MT7628
+	bool "MediaTek MT7628 interrupt controller driver"
+	default y
+	depends on DT_HAS_MEDIATEK_MT7628_INTC_ENABLED
+	select MULTI_LEVEL_INTERRUPTS
+	select 2ND_LEVEL_INTERRUPTS
+	help
+	  Enable the driver for the interrupt controller of MediaTek MT7628,
+	  which collects the interrupts of the peripherals on one interrupt
+	  line of the CPU.
