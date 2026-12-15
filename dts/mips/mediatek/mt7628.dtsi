@@ -110,6 +110,8 @@
 			spi0: spi@b00 {
 				compatible = "mediatek,mt7628-spi";
 				reg = <0xb00 0x100>;
+				interrupt-parent = <&intc>;
+				interrupts = <11>;
 				clocks = <&bus_clk>;
 				#address-cells = <1>;
 				#size-cells = <0>;

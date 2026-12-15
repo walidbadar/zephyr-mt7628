@@ -12,4 +12,12 @@ config SPI_MT7628
 	help
 	  Enable the SPI controller driver for MediaTek MT7628.
 
+config SPI_MT7628_INTERRUPT
+	bool "Interrupt-driven transfers"
+	default y
+	depends on SPI_MT7628 && INTC_MT7628
+	help
+	  Sleep until the controller signals the end of each chunk instead of
+	  polling it. Needed for SPI_ASYNC.
+
 endif # SPI

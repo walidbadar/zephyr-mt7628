@@ -9,6 +9,9 @@ description: |
   set that sends and receives at the same position is rejected. Words are
   8 bits wide and sent most significant bit first.
 
+  Transfers are interrupt-driven when the interrupt controller is enabled,
+  polled otherwise.
+
 compatible: "mediatek,mt7628-spi"
 
 include: [spi-controller.yaml, pinctrl-device.yaml]
