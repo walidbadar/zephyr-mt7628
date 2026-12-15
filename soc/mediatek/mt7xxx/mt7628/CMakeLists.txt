@@ -17,6 +17,16 @@ zephyr_ld_options(
   ${TOOLCHAIN_LD_FLAGS}
 )
 
+# The MIPS port only knows the lines of the CPU, see irq.c
+if(CONFIG_INTC_MT7628)
+  zephyr_sources(irq.c)
+  zephyr_ld_options(
+    -Wl,--wrap=arch_irq_enable
+    -Wl,--wrap=arch_irq_disable
+    -Wl,--wrap=arch_irq_is_enabled
+  )
+endif()
+
 zephyr_include_directories(.)
 
 set(SOC_LINKER_SCRIPT ${ZEPHYR_BASE}/include/zephyr/arch/mips/linker.ld CACHE INTERNAL "")
