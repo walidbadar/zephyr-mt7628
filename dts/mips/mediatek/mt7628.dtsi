@@ -156,8 +156,8 @@
 			ethernet: ethernet@100000 {
 				compatible = "mediatek,mt7628-eth";
 				reg = <0x100000 0x10000>, <0x110000 0x8000>, <0x34 0x4>;
-				reg-names = "fe", "esw", "rstctl";
 				ranges = <0x0 0x110000 0x8000>;
+				reg-names = "fe", "esw", "rstctl";
 				interrupts = <5>;
 				#address-cells = <1>;
 				#size-cells = <1>;

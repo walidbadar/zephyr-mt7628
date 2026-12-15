@@ -106,24 +106,24 @@
 			#size-cells = <1>;
 
 			uboot_partition: partition@0 {
-				label = "u-boot";
 				reg = <0x00000000 DT_SIZE_K(128)>;
+				label = "u-boot";
 				read-only;
 			};
 
 			slot0_partition: partition@20000 {
-				label = "image-0";
 				reg = <0x00020000 DT_SIZE_K(3712)>;
+				label = "image-0";
 			};
 
 			storage_partition: partition@3c0000 {
-				label = "storage";
 				reg = <0x003c0000 DT_SIZE_K(192)>;
+				label = "storage";
 			};
 
 			radio_partition: partition@3f0000 {
-				label = "radio";
 				reg = <0x003f0000 DT_SIZE_K(64)>;
+				label = "radio";
 				read-only;
 			};
 		};
